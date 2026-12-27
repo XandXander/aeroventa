@@ -226,11 +226,13 @@ async function ownerIndexMetadataRelease() {
  const beforePaths=policy.already_indexable_paths;
  const excluded=policy.deferred_noindex_paths;
  const known=[...beforePaths,...selected,...excluded];
- if(selected.length!==11||beforePaths.length!==32||excluded.length!==6||known.length!==49||!allDifferent(known)||known.some(p=>!pathOk(p))||
+ const phases={'2026-12-27-ready-11':[32,11,6],'2026-12-27-all-public-48':[43,5,1]};
+ const counts=phases[policy.version];
+ if(!counts||beforePaths.length!==counts[0]||selected.length!==counts[1]||excluded.length!==counts[2]||known.length!==49||!allDifferent(known)||known.some(p=>!pathOk(p))||
     !excluded.includes('/privacy/')||selected.includes('/privacy/'))
    throw Error('Unexpected approved public index policy scope');
  if(requiredPaths.length!==selected.length||requiredPaths.some((p,i)=>p!==selected[i]))
-   throw Error('Exact Owner-selected 11 paths required');
+   throw Error('Exact Owner-selected policy paths required');
  const expected=new Map(policy.expected_before_html.map(r=>[r.route,r.sha256]));
  if(expected.size!==selected.length||selected.some(p=>!/^[a-f0-9]{64}$/.test(expected.get(p)||'')))
    throw Error('Missing immutable current HTML digest');
@@ -252,11 +254,11 @@ async function ownerIndexMetadataRelease() {
  const xml=sb.toString('utf8');
  const oldEntries=[...xml.matchAll(/<loc>\s*([^<]+?)\s*<\/loc>/g)].map(m=>m[1].trim());
  const expectedOld=new Set(beforePaths.map(p=>new URL(p,SITE).toString()));
- if(oldEntries.length!==32||!allDifferent(oldEntries)||oldEntries.some(u=>!expectedOld.has(u)))throw Error('Current sitemap not exact approved 32');
+ if(oldEntries.length!==beforePaths.length||!allDifferent(oldEntries)||oldEntries.some(u=>!expectedOld.has(u)))throw Error('Current sitemap not exact approved baseline');
  const next=mergeSitemap(xml,selected.map(route=>({route,is_new:false})));
  const nextEntries=[...next.matchAll(/<loc>\s*([^<]+?)\s*<\/loc>/g)].map(m=>m[1].trim());
  const expectedNew=new Set([...beforePaths,...selected].map(p=>new URL(p,SITE).toString()));
- if(nextEntries.length!==43||!allDifferent(nextEntries)||nextEntries.some(u=>!expectedNew.has(u)))throw Error('Sitemap union not exactly approved 43');
+ if(nextEntries.length!==beforePaths.length+selected.length||!allDifferent(nextEntries)||nextEntries.some(u=>!expectedNew.has(u)))throw Error('Sitemap union not exactly approved');
  payloads.push({p:'/sitemap.xml',rel:'sitemap.xml',before:sb,proposed:Buffer.from(next,'utf8')});
  for(const row of payloads){
    const target=path.resolve(root,row.rel), rollback=path.resolve(root,'__rollback__',row.rel);
@@ -265,9 +267,9 @@ async function ownerIndexMetadataRelease() {
    await mkdir(path.dirname(rollback),{recursive:true}); await writeFile(rollback,row.before);
    files.push({path:row.rel,route:row.p,sha256_before:digest(row.before),sha256_after:digest(row.proposed),bytes_before:row.before.length,bytes_after:row.proposed.length});
  }
- const manifest={format:'aeroventa-owner-index-metadata-release-v1',mode:'REVIEW_ONLY_NO_DEPLOY',source_sha:sourceSha,policy_version:policy.version,policy_sha256:digest(policyBytes),approved_paths:selected,prior_sitemap_count:32,result_sitemap_count:43,files};
+ const manifest={format:'aeroventa-owner-index-metadata-release-v1',mode:'REVIEW_ONLY_NO_DEPLOY',source_sha:sourceSha,policy_version:policy.version,policy_sha256:digest(policyBytes),approved_paths:selected,prior_sitemap_count:beforePaths.length,result_sitemap_count:beforePaths.length+selected.length,files};
  await writeFile(path.resolve(root,'manifest.json'),JSON.stringify(manifest,null,2)+'\n');
- console.log('OWNER_INDEX_METADATA_CANDIDATE_PASS pages=11 sitemap=43 files=12');
+ console.log('OWNER_INDEX_METADATA_CANDIDATE_PASS pages='+selected.length+' sitemap='+nextEntries.length+' files='+files.length);
 }
 if(process.argv.includes('--self-test')){
  if(!pathOk('/blog/detail/ntff-polisan/')||pathOk('/../etc/')||allDifferent(['a','a']))throw Error('Path gate failed');
