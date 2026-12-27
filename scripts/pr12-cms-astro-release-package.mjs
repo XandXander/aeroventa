@@ -26,22 +26,52 @@ async function get(url, options={}) {
 }
 async function cmsItem(p) {
  const url=new URL('/items/content',CMS);
- url.searchParams.set('fields','id,path,title,h1,content_type,status,owner_approved_at,robots_index,sitemap_include,knowledge_allowed,excerpt,body_html,body_html_safety_status,seo_title,seo_description,hero_file,body_blocks.block_id.id,body_blocks.block_id.block_type,body_blocks.block_id.fact_checked');
+ url.searchParams.set('fields','id,path,title,h1,content_type,status,owner_approved_at,robots_index,robots_follow,sitemap_include,knowledge_allowed,excerpt,body_html,body_html_safety_status,seo_title,seo_description,hero_file,body_blocks.block_id.id,body_blocks.block_id.block_type,body_blocks.block_id.fact_checked');
  url.searchParams.set('filter[path][_eq]',p);
  url.searchParams.set('limit','2');
  const data=(await (await get(url,{headers})).json()).data;
  if(!Array.isArray(data)||data.length!==1)throw Error('CMS route missing or ambiguous: '+p);
  const item=data[0];
- if(item.status!=='published'||!item.owner_approved_at||item.robots_index!==true||item.sitemap_include===false)throw Error('Route not eligible for indexed public release: '+p);
+ if(item.status!=='published'||!item.owner_approved_at||item.robots_index!==true||item.robots_follow!==true||item.sitemap_include!==true)throw Error('Route not eligible for indexed public release: '+p);
  if(!item.h1?.trim()||!item.seo_title?.trim())throw Error('Required approved content fields absent: '+p);
  return item;
+}
+function mergeSitemap(originalXml, selected) {
+ if(!originalXml.includes('<urlset')||
+    !originalXml.includes('www.sitemaps.org/schemas/sitemap/0.9')||
+    !originalXml.trimEnd().endsWith('</urlset>'))
+    throw Error('Public sitemap XML is not a recognized sitemap urlset');
+ const entries=[...originalXml.matchAll(/<loc>\s*([^<]+?)\s*<\/loc>/g)].map(m=>m[1].trim());
+ if(!entries.length||!allDifferent(entries))throw Error('Malformed or duplicate public sitemap loc');
+ const existing=new Set(entries);
+ let addition='';
+ for(const row of selected){
+   if(!pathOk(row.route))throw Error('Unsafe selected sitemap route: '+row.route);
+   const url=new URL(row.route,SITE).toString();
+   if(existing.has(url)){
+     if(row.is_new===true)throw Error('New article already indexed in sitemap: '+url);
+     continue;
+   }
+   addition+='<url><loc>'+url+'</loc></url>\n';
+   existing.add(url);
+ }
+ if(!addition)return originalXml;
+ const closing=originalXml.lastIndexOf('</urlset>');
+ return originalXml.slice(0,closing)+addition+originalXml.slice(closing);
+}
+function htmlAttr(tag,name){
+ const attrs=[...tag.matchAll(/\s([\w-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)];
+ return attrs.find(m=>m[1].toLowerCase()===name)?.slice(2).find(v=>typeof v==='string')||'';
 }
 function validateHtml(html,p,item) {
  if(!/<html\b/i.test(html)||!/<\/html>/i.test(html)||!/<main\b/i.test(html))throw Error('Incomplete Astro output: '+p);
  const title=(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)||[])[1];
  if(!title||!title.trim())throw Error('Missing SEO title: '+p);
- const robots=(html.match(/<meta\b[^>]*name=["']robots["'][^>]*>/i)||[])[0]||'';
- if(!robots||/\bnoindex\b/i.test(robots))throw Error('Released document is not indexable: '+p);
+ const robotTags=(html.match(/<meta\b[^>]*>/gi)||[]).filter(tag=>htmlAttr(tag,'name').toLowerCase()==='robots');
+ const directives=htmlAttr(robotTags[0]||'','content').toLowerCase().split(/[\s,]+/);
+ if(robotTags.length!==1||!directives.includes('index')||!directives.includes('follow')||directives.some(d=>['noindex','nofollow','none'].includes(d)))throw Error('Released document is not indexable and followable: '+p);
+ const canonicalTags=(html.match(/<link\b[^>]*>/gi)||[]).filter(tag=>htmlAttr(tag,'rel').toLowerCase().split(/\s+/).includes('canonical'));
+ if(canonicalTags.length!==1||htmlAttr(canonicalTags[0],'href')!==new URL(p,SITE).toString())throw Error('Released document is not self-canonical: '+p);
  if(/Implementation fixture|AEROVENTA DRAFT PREVIEW|data-aeroventa-preview/i.test(html))throw Error('Draft/fake content in released page: '+p);
  if(/<script\b[^>]*\bsrc=["']https?:\/\/cms\.aeroventa\.ru/i.test(html))throw Error('Live site must not depend on Directus runtime: '+p);
  if(item.content_type==='article'||item.content_type==='news'){
@@ -104,8 +134,8 @@ async function generate() {
      sha256_before:digest(before),sha256_after:digest(proposed),
      bytes_before:before.length,bytes_after:proposed.length});
  }
- // New articles must appear in both the selected linked blog page and
- // the accepted production sitemap; never overwrite with incremental sitemap.
+ // New articles still require a selected visible /blog/ link. Existing
+ // approved indexable pages may become sitemap-eligible without being new.
  const newlyCreated=files.filter(f=>f.is_new===true);
  if(newlyCreated.length){
    const blog=await readFile(path.resolve(root,'blog/index.html'),'utf8');
@@ -114,27 +144,16 @@ async function generate() {
      if(!blog.includes('href="'+route+'"') && !blog.includes("href='"+route+"'"))
        throw Error('Updated /blog/ must link to new article: '+route);
    }
-   const sitemapRequest=await fetch(new URL('/sitemap.xml',SITE),{
-     redirect:'error',headers:{Accept:'application/xml'},
-     signal:AbortSignal.timeout(25000)});
-   if(sitemapRequest.status!==200)throw Error('Current sitemap is not HTTP 200');
-   const sitemapBefore=Buffer.from(await sitemapRequest.arrayBuffer());
-   if(sitemapBefore.length<30||sitemapBefore.length>2000000)throw Error('Unsafe sitemap length');
-   const originalXml=sitemapBefore.toString('utf8');
-   if(!originalXml.includes('<urlset')||
-      !originalXml.includes('www.sitemaps.org/schemas/sitemap/0.9')||
-      !originalXml.trimEnd().endsWith('</urlset>'))
-       throw Error('Public sitemap XML is not a recognized sitemap urlset');
-   let addition='';
-   for(const row of newlyCreated){
-     const route='/'+row.path.slice(0,-'index.html'.length);
-     const url=new URL(route,SITE).toString();
-     if(originalXml.includes('<loc>'+url+'</loc>'))
-       throw Error('New article already indexed in sitemap: '+url);
-     addition+='<url><loc>'+url+'</loc></url>\n';
-   }
-   const closing=originalXml.lastIndexOf('</urlset>');
-   const updatedXml=originalXml.slice(0,closing)+addition+originalXml.slice(closing);
+ }
+ const sitemapRequest=await fetch(new URL('/sitemap.xml',SITE),{
+   redirect:'error',headers:{Accept:'application/xml'},
+   signal:AbortSignal.timeout(25000)});
+ if(sitemapRequest.status!==200)throw Error('Current sitemap is not HTTP 200');
+ const sitemapBefore=Buffer.from(await sitemapRequest.arrayBuffer());
+ if(sitemapBefore.length<30||sitemapBefore.length>2000000)throw Error('Unsafe sitemap length');
+ const originalXml=sitemapBefore.toString('utf8');
+ const updatedXml=mergeSitemap(originalXml,files.map(row=>({route:'/'+row.path.slice(0,-'index.html'.length),is_new:row.is_new})));
+ if(updatedXml!==originalXml){
    const after=Buffer.from(updatedXml,'utf8');
    await writeFile(path.resolve(root,'sitemap.xml'),after);
    await mkdir(path.resolve(root,'__rollback__'),{recursive:true});
@@ -181,9 +200,18 @@ async function generate() {
 }
 if(process.argv.includes('--self-test')){
  if(!pathOk('/blog/detail/ntff-polisan/')||pathOk('/../etc/')||allDifferent(['a','a']))throw Error('Path gate failed');
- const str='<html><head><title>Test</title><meta name="robots" content="index,follow"></head><body><main><article class="article-page">abc</article></main></body></html>';
+ const str='<html><head><title>Test</title><meta name="robots" content="index,follow"><link rel="canonical" href="https://aeroventa.ru/blog/detail/example/"></head><body><main><article class="article-page">abc</article></main></body></html>';
  validateHtml(str,'/blog/detail/example/',{content_type:'article'});
  try{validateHtml(str.replace('index,follow','noindex'),'/blog/detail/example/',{content_type:'article'});throw Error('Fail-closed gate missing');}catch(e){if(e.message==='Fail-closed gate missing')throw e}
+ const base='<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://aeroventa.ru/</loc></url></urlset>';
+ const result=mergeSitemap(base,[{route:'/',is_new:false},{route:'/existing/',is_new:false},{route:'/blog/detail/new/',is_new:true}]);
+ if(!result.includes('<loc>https://aeroventa.ru/existing/</loc>')||!result.includes('<loc>https://aeroventa.ru/blog/detail/new/</loc>')||mergeSitemap(result,[{route:'/existing/',is_new:false}])!==result)throw Error('Newly eligible existing route or idempotent sitemap gate failed');
+ for(const [candidate,label] of [[str.replace('index,follow','index,nofollow'),'nofollow'],[str.replace('https://aeroventa.ru/blog/detail/example/','https://aeroventa.ru/'),'noncanonical']]){
+  let blocked=false;try{validateHtml(candidate,'/blog/detail/example/',{content_type:'article'})}catch{blocked=true}
+  if(!blocked)throw Error('Fail-closed gate absent for '+label);
+ }
+ let duplicateBlocked=false;try{mergeSitemap(base,[{route:'/',is_new:true}])}catch{duplicateBlocked=true}
+ if(!duplicateBlocked)throw Error('Unexpected new route present in sitemap');
  console.log('ASTRO_SELECTIVE_SELF_TEST_PASS');
 } else {
  generate().catch(e=>{console.error('ASTRO_SELECTIVE_BLOCKED: '+e.message);process.exitCode=1;});
