@@ -1,6 +1,8 @@
 import fixtures from '@/data/content-fixtures.json';
 import expectedRetainedPaths from '@/data/expected-retained-paths.json';
 import coreContentV7 from '@/data/core-content-v7.json';
+import publicIndexPolicy from '@/data/public-index-policy.json';
+import { assertPublicIndexPolicy } from './public-index-policy';
 import type { ContentRecord } from './types';
 import { EXTRA_ASTRO_STATIC_ROUTES } from './cms-static-routes';
 import { normalizeCmsBlocks } from './cms-blocks';
@@ -208,8 +210,13 @@ async function fetchDirectusContent(base: string, mode: DirectusMode): Promise<C
   }
 
   if (!items.length) throw new Error(`DIRECTUS_URL is configured but no ${mode} content was returned`);
-  if (mode === 'production') assertCompleteRouteSet(items);
-  else if (mode === 'preview') assertExactPreviewRouteSet(items);
+  if (mode === 'production') {
+    assertCompleteRouteSet(items);
+    assertPublicIndexPolicy(publicIndexPolicy,items);
+  } else if (mode === 'incremental') {
+    const selected=String(import.meta.env.AEROVENTA_INCREMENTAL_PATHS||'').split(',').map(p=>p.trim()).filter(Boolean);
+    assertPublicIndexPolicy(publicIndexPolicy,items,selected);
+  } else if (mode === 'preview') assertExactPreviewRouteSet(items);
   // Incremental releases intentionally do NOT require all 29 legacy records to
   // be owner-approved. Only the explicit release selection may be emitted.
   return items;

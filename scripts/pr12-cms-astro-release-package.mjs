@@ -198,6 +198,77 @@ async function generate() {
  await writeFile(path.resolve(root,'manifest.json'),JSON.stringify(manifest,null,2)+'\n');
  console.log('ASTRO_SELECTIVE_CANDIDATE_PASS files='+files.length+' paths='+requiredPaths.join(','));
 }
+
+// Owner-approved metadata-only release of the retained public site. This mode
+// takes exact current LIVE bytes and an immutable source policy; it does NOT
+// publish CMS drafts, overwrite approved copy or run a production full build.
+// Existing CMS release mode and protected FTPS workflow stay independent.
+function indexOnlyHtml(original,p) {
+ const tags=(original.match(/<meta\b[^>]*>/gi)||[]).filter(t=>htmlAttr(t,'name').toLowerCase()==='robots');
+ if(tags.length!==1||htmlAttr(tags[0],'content')!=='noindex,follow')
+   throw Error('Expected exactly one current noindex,follow meta: '+p);
+ const oldTag=tags[0];
+ const newTag=oldTag.replace(/(\bcontent\s*=\s*["'])noindex,follow(["'])/i,'$1index,follow$2');
+ if(newTag===oldTag)throw Error('Cannot safely alter exact robots tag: '+p);
+ const result=original.replace(oldTag,newTag);
+ if(result.replace(newTag,oldTag)!==original)throw Error('Metadata-only inverse proof failed: '+p);
+ validateHtml(result,p,{content_type:'page'});
+ return result;
+}
+async function ownerIndexMetadataRelease() {
+ const sourceSha=process.env.GITHUB_SHA||'';
+ if(!/^[a-f0-9]{40}$/.test(sourceSha))throw Error('Exact reviewed source SHA required');
+ const policyBytes=await readFile(path.resolve('apps/web/src/data/public-index-policy.json'));
+ const policy=JSON.parse(policyBytes.toString('utf8'));
+ if(policy.format!=='AEROVENTA_OWNER_PUBLIC_INDEX_POLICY_V1'||policy.origin!==SITE)
+   throw Error('Invalid Owner public index policy');
+ const selected=policy.newly_indexable_paths;
+ const beforePaths=policy.already_indexable_paths;
+ const excluded=policy.deferred_noindex_paths;
+ const known=[...beforePaths,...selected,...excluded];
+ if(selected.length!==11||beforePaths.length!==32||excluded.length!==6||known.length!==49||!allDifferent(known)||known.some(p=>!pathOk(p))||
+    !excluded.includes('/privacy/')||selected.includes('/privacy/'))
+   throw Error('Unexpected approved public index policy scope');
+ if(requiredPaths.length!==selected.length||requiredPaths.some((p,i)=>p!==selected[i]))
+   throw Error('Exact Owner-selected 11 paths required');
+ const expected=new Map(policy.expected_before_html.map(r=>[r.route,r.sha256]));
+ if(expected.size!==selected.length||selected.some(p=>!/^[a-f0-9]{64}$/.test(expected.get(p)||'')))
+   throw Error('Missing immutable current HTML digest');
+ const files=[];
+ await mkdir(root,{recursive:true});
+ const payloads=await Promise.all(selected.map(async p=>{
+   const response=await get(new URL(p,SITE),{headers:{Accept:'text/html','Cache-Control':'no-cache','Accept-Encoding':'identity'}});
+   if(response.status!==200||response.headers.get('x-robots-tag')||(response.headers.get('content-type')||'').indexOf('text/html')<0)
+     throw Error('Current output not eligible for metadata-only release: '+p);
+   const before=Buffer.from(await response.arrayBuffer());
+   if(digest(before)!==expected.get(p))throw Error('Current exact accepted HTML drift: '+p);
+   const proposed=Buffer.from(indexOnlyHtml(before.toString('utf8'),p),'utf8');
+   const rel=p==='/'?'index.html':p.slice(1)+'index.html';
+   return {p,rel,before,proposed};
+ }));
+ const sr=await get(new URL('/sitemap.xml',SITE),{headers:{Accept:'application/xml','Cache-Control':'no-cache','Accept-Encoding':'identity'}});
+ const sb=Buffer.from(await sr.arrayBuffer());
+ if(digest(sb)!==policy.expected_before_sitemap_sha256)throw Error('Current accepted sitemap drift');
+ const xml=sb.toString('utf8');
+ const oldEntries=[...xml.matchAll(/<loc>\s*([^<]+?)\s*<\/loc>/g)].map(m=>m[1].trim());
+ const expectedOld=new Set(beforePaths.map(p=>new URL(p,SITE).toString()));
+ if(oldEntries.length!==32||!allDifferent(oldEntries)||oldEntries.some(u=>!expectedOld.has(u)))throw Error('Current sitemap not exact approved 32');
+ const next=mergeSitemap(xml,selected.map(route=>({route,is_new:false})));
+ const nextEntries=[...next.matchAll(/<loc>\s*([^<]+?)\s*<\/loc>/g)].map(m=>m[1].trim());
+ const expectedNew=new Set([...beforePaths,...selected].map(p=>new URL(p,SITE).toString()));
+ if(nextEntries.length!==43||!allDifferent(nextEntries)||nextEntries.some(u=>!expectedNew.has(u)))throw Error('Sitemap union not exactly approved 43');
+ payloads.push({p:'/sitemap.xml',rel:'sitemap.xml',before:sb,proposed:Buffer.from(next,'utf8')});
+ for(const row of payloads){
+   const target=path.resolve(root,row.rel), rollback=path.resolve(root,'__rollback__',row.rel);
+   if(!target.startsWith(root+path.sep)||!rollback.startsWith(path.resolve(root,'__rollback__')+path.sep))throw Error('Unsafe package path');
+   await mkdir(path.dirname(target),{recursive:true}); await writeFile(target,row.proposed);
+   await mkdir(path.dirname(rollback),{recursive:true}); await writeFile(rollback,row.before);
+   files.push({path:row.rel,route:row.p,sha256_before:digest(row.before),sha256_after:digest(row.proposed),bytes_before:row.before.length,bytes_after:row.proposed.length});
+ }
+ const manifest={format:'aeroventa-owner-index-metadata-release-v1',mode:'REVIEW_ONLY_NO_DEPLOY',source_sha:sourceSha,policy_version:policy.version,policy_sha256:digest(policyBytes),approved_paths:selected,prior_sitemap_count:32,result_sitemap_count:43,files};
+ await writeFile(path.resolve(root,'manifest.json'),JSON.stringify(manifest,null,2)+'\n');
+ console.log('OWNER_INDEX_METADATA_CANDIDATE_PASS pages=11 sitemap=43 files=12');
+}
 if(process.argv.includes('--self-test')){
  if(!pathOk('/blog/detail/ntff-polisan/')||pathOk('/../etc/')||allDifferent(['a','a']))throw Error('Path gate failed');
  const str='<html><head><title>Test</title><meta name="robots" content="index,follow"><link rel="canonical" href="https://aeroventa.ru/blog/detail/example/"></head><body><main><article class="article-page">abc</article></main></body></html>';
@@ -212,7 +283,15 @@ if(process.argv.includes('--self-test')){
  }
  let duplicateBlocked=false;try{mergeSitemap(base,[{route:'/',is_new:true}])}catch{duplicateBlocked=true}
  if(!duplicateBlocked)throw Error('Unexpected new route present in sitemap');
+ const noindex=str.replace('index,follow','noindex,follow');
+ if(indexOnlyHtml(noindex,'/blog/detail/example/')!==str)throw Error('Metadata-only exact change test failed');
+ for(const invalid of [str,noindex.replace('noindex,follow','noindex,nofollow'),noindex.replace('/blog/detail/example/','/other/')]){
+  let failed=false;try{indexOnlyHtml(invalid,'/blog/detail/example/')}catch{failed=true}
+  if(!failed)throw Error('Unsafe metadata-only source accepted');
+ }
  console.log('ASTRO_SELECTIVE_SELF_TEST_PASS');
+} else if(process.argv.includes('--owner-index-metadata-release')) {
+ ownerIndexMetadataRelease().catch(e=>{console.error('OWNER_INDEX_METADATA_BLOCKED: '+e.message);process.exitCode=1;});
 } else {
  generate().catch(e=>{console.error('ASTRO_SELECTIVE_BLOCKED: '+e.message);process.exitCode=1;});
 }

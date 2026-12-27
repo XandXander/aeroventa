@@ -1,0 +1,112 @@
+{
+  "format": "AEROVENTA_OWNER_PUBLIC_INDEX_POLICY_V1",
+  "version": "2026-12-27-ready-11",
+  "owner_decision": "2026-12-27: open 11 ready public pages; 5 historical articles after content remediation; privacy excluded; unchanged existing 32",
+  "origin": "https://aeroventa.ru",
+  "accepted_semantic_blueprint_blob": "61d29c0cf960f78a19a6e5571274009c9f62919d",
+  "accepted_semantic_blueprint_source": "afc1cc10d75a1f434c51e173128d93f9b09e041a",
+  "base_live_label_source": "fb6969b5e38e43f2fb0074d29a3acce2d0674935",
+  "already_indexable_paths": [
+    "/",
+    "/about/",
+    "/blog/",
+    "/blog/detail/kafe-rimskogo-korsakova-3/",
+    "/blog/detail/kak-my-sdali-7-domov/",
+    "/blog/detail/kvartira-na-zhukova/",
+    "/blog/detail/montazh-ventilyatsii-v-karelii/",
+    "/blog/detail/ntff-polisan/",
+    "/blog/detail/restoran-v-zhk-leontevskiy-mys/",
+    "/blog/istorii-proektov/",
+    "/contact/",
+    "/faq/",
+    "/montazh-po-proektu/",
+    "/montazh-ventiliacii/",
+    "/obekt-bez-gotovogo-proekta/",
+    "/obekty/",
+    "/obekty/kvartiry-i-doma/",
+    "/obekty/magaziny-i-sklady/",
+    "/obekty/novostroyki/",
+    "/obekty/ofisy-i-kommerciya/",
+    "/obekty/proizvodstvo/",
+    "/obekty/restorany-i-kafe/",
+    "/portfolio/",
+    "/portfolio/obekt/akvilon-yanino/",
+    "/portfolio/obekt/apart-hotel/",
+    "/portfolio/obekt/college-obvodny/",
+    "/portfolio/obekt/eurospar-sestroretsk/",
+    "/portfolio/obekt/eurospar-vo/",
+    "/portfolio/obekt/himprom/",
+    "/portfolio/obekt/na-izluchine-nevy/",
+    "/portfolio/obekt/novatech/",
+    "/services/"
+  ],
+  "newly_indexable_paths": [
+    "/almaznoe-burenie/",
+    "/blog/obzory-i-intervyu/",
+    "/blog/poleznye-stati/",
+    "/covid-pritochnaya-ventilacia/",
+    "/news/",
+    "/news/istoriya-kompanii/",
+    "/news/korporativnaya-zhizn/",
+    "/news/znachimye-sobytiya/",
+    "/obekty/ofisy-i-kommercheskie-pomeshcheniya/",
+    "/obekty/sklady/",
+    "/vakansii/"
+  ],
+  "deferred_noindex_paths": [
+    "/blog/detail/almaznoe-burenie-v-styazhke-pod-stoyaki-otopleniya/",
+    "/blog/detail/gorizontalnoe-almaznoe-burenie/",
+    "/blog/detail/kak-vytashchit-zastryavshuyu-koronku-iz-betona/",
+    "/blog/detail/novoe-almaznoe-burenie/",
+    "/blog/detail/stoimost-almaznogo-bureniya-kak-rasschitat-tsenu/",
+    "/privacy/"
+  ],
+  "expected_before_sitemap_sha256": "76aa8b5e7f2ae769e9a84c58e5d1c29ccb8a9e3066ab875af2ccd59c4ebabb0a",
+  "expected_before_html": [
+    {
+      "route": "/almaznoe-burenie/",
+      "sha256": "149b63f424dac2f197074362bea0f95a6f127a4ccd94518c784e812740529076"
+    },
+    {
+      "route": "/blog/obzory-i-intervyu/",
+      "sha256": "dbd590137024f18b0356a6e474058f9b22fa1c6360b774b9f0e21ffb219438a3"
+    },
+    {
+      "route": "/blog/poleznye-stati/",
+      "sha256": "1135354a2263e0be52772ad8e638c5d33f5cf01336da7e5380da423b8b40e47d"
+    },
+    {
+      "route": "/covid-pritochnaya-ventilacia/",
+      "sha256": "a9c7ce51a0ff66881b199e8eb899b015557e765829385389de0d402d241aa4a1"
+    },
+    {
+      "route": "/news/",
+      "sha256": "1d4ce32618dd986d655de8a38df2c702b3e20671dc1437687ebbffc9e227e2fe"
+    },
+    {
+      "route": "/news/istoriya-kompanii/",
+      "sha256": "be9b61f8f99e4b10c227fbcc12d98b8fe9513234ab9c6d4f0d2b609e3939f18b"
+    },
+    {
+      "route": "/news/korporativnaya-zhizn/",
+      "sha256": "9999c3d61c7feb30e63e9a277f4264e91be29c7f3929fcc9ca06eb7c6a1692d2"
+    },
+    {
+      "route": "/news/znachimye-sobytiya/",
+      "sha256": "7beef1365cf6b5c61f994e7ea4218029f23e1141951991cd578adf9e4f1fc639"
+    },
+    {
+      "route": "/obekty/ofisy-i-kommercheskie-pomeshcheniya/",
+      "sha256": "df6bdbe6e2ce257385c855857160d7d9a59a75570298170269ff07a61235bdd8"
+    },
+    {
+      "route": "/obekty/sklady/",
+      "sha256": "5e485c5ae6727b6c6ba81084fa0be954e32e2f224f16cdeda4f37f9ab9ab8a82"
+    },
+    {
+      "route": "/vakansii/",
+      "sha256": "97e85787c08242a096af187bc8ee8fdbd2fba032e037270e870e4edb59e620e2"
+    }
+  ],
+  "policy_scope": "Public output indexability only. No CMS publication/status changes, no fixture preview indexing, no privacy/technical/alias resurrection."
+}
