@@ -1,0 +1,80 @@
+<?php
+declare(strict_types=1);
+if(!defined('AEROVENTA_EDITOR_ENTRY')){http_response_code(404);exit;}
+function avReaderPermissions():array {
+    $scope=['content'=>['*'],'content_blocks'=>['*'],'content_block_map'=>['*'],
+        'content_categories'=>['*'],'content_category_map'=>['*'],
+        'project_details'=>['id','content_id','gallery'],'service_details'=>['id','content_id'],
+        'directus_files'=>['id','type','filesize','filename_download','title','description','uploaded_on','width','height','folder'],
+        'site_settings'=>['id','company_display_name','primary_business','phone','email','service_region','default_seo_title','default_seo_description','default_og_image','privacy_path','offer_path']];
+    $out=[];foreach($scope as $collection=>$fields)$out[]=['policy'=>AV_READER_POLICY,'collection'=>$collection,'action'=>'read','fields'=>$fields,
+        'permissions'=>$collection==='directus_files'?['type'=>['_in'=>['image/jpeg','image/png','image/webp','image/avif']]]:new stdClass()];return $out;
+}
+function avReaderRepairStatus():never {
+    if(!ownerAdmin())respond(403,['error'=>'Настройка доступна владельцу']);
+    $nonce=(string)($_SESSION['av_reader_repair_nonce']??'');
+    if(!preg_match('/^[a-f0-9]{32}$/D',$nonce))respond(200,['state'=>'ABSENT','message'=>'Настройка ещё не запускалась в этой сессии.']);
+    $file=avJobPath($nonce);if(!is_file($file)||is_link($file))respond(404,['error'=>'Операция не найдена']);
+    $job=json_decode((string)file_get_contents($file),true,512,JSON_THROW_ON_ERROR);$state=$job['state']??'UNKNOWN';
+    $messages=['PENDING'=>'Ожидается защищённое выполнение настройки.','REPAIRING'=>'Проверяются права служебного чтения.','COMPLETE'=>'Чтение восстановлено. Запись, заявки, управление пользователями и вход в системную панель запрещены.','FAILED_ROLLED_BACK'=>'Настройка не подтверждена; созданные объекты удалены.','FAILED_ROLLBACK_REQUIRED'=>'Требуется завершить откат только созданных служебных объектов.'];
+    respond(200,['state'=>$state,'verified'=>$job['verified']??null,'message'=>$messages[$state]??'Состояние требует проверки.']);
+}
+function avReaderRepairStart(string $method):never {
+    if($method!=='POST')respond(405,['error'=>'Неверный метод']);csrf();
+    if((body()['owner_confirmation']??'')!=='ВОССТАНОВИТЬ ТОЛЬКО ЧТЕНИЕ')respond(422,['error'=>'Подтвердите восстановление только чтения']);
+    if(!ownerAdmin())respond(403,['error'=>'Настройка доступна владельцу']);
+    editorMutationLock(AV_READER_USER);
+    $reader=requestCms('GET','/users/'.AV_READER_USER.'?fields=id,status');
+    if($reader['status']===200)respond(200,['ready'=>true,'message'=>'Служебная учётная запись уже существует. Требуется проверка её области доступа, повторное создание не выполнялось.']);
+    if($reader['status']!==404)errorResponse($reader['status']);
+    foreach(['/roles/'.AV_READER_ROLE,'/policies/'.AV_READER_POLICY] as $route){$r=requestCms('GET',$route.'?fields=id');if($r['status']!==404)respond(409,['error'=>'Идентификатор настройки уже занят. Изменений нет.']);}
+    $job=avNewOwnerJob('reader-repair');$config=releaseConfig();
+    $r=githubCall('POST','/repos/XandXander/aeroventa/actions/workflows/pr12-cms-live-publish.yml/dispatches',[
+        'ref'=>'aeroventa/hiend-seo-owner-recovery-2026-10-13','return_run_details'=>true,'inputs'=>['approved_paths'=>'/','go_live'=>'false','confirm_source_sha'=>$job['source_sha'],'repair_nonce'=>$job['nonce']]],$config);
+    if(!in_array($r['status'],[200,204],true))respond(502,['error'=>'Запуск защищённой настройки не принят. Данные и права не изменены.']);
+    if(!empty($r['data']['workflow_run_id'])){$job['run_id']=(int)$r['data']['workflow_run_id'];avWritePrivateJson(avJobPath($job['nonce']),$job);}
+    $_SESSION['av_reader_repair_nonce']=$job['nonce'];
+    respond(202,['accepted'=>true,'message'=>'Восстанавливается только чтение сборки. Содержимое и действующий сайт не меняются.']);
+}
+function avReaderRepairCallback(string $method):never {
+    if($method!=='POST')respond(405,['error'=>'Метод запрещён']);set_time_limit(180);$input=body();$nonce=(string)($input['nonce']??'');$job=avReadJob($nonce,'reader-repair');
+    $claims=avVerifyGithubJob($job,'build-reader-recovery');editorMutationLock(AV_READER_USER);avUseOwnerSession($job);
+    if(!refresh())respond(401,['error'=>'Требуется действующая сессия владельца']);
+    $token=$input['existing_reader_token']??null;
+    if(!is_string($token)||strlen($token)<20||strlen($token)>2048||preg_match('/[\x00-\x20\x7f]/',$token))respond(422,['error'=>'Существующий ключ сборки недоступен']);
+    $auth=(string)$_SESSION['access'];$created=[];$receipts=[];
+    $call=static function(string $method,string $route,?array $body=null)use($auth):array{
+        $r=cms($method,$route,$body,$auth);if(!in_array($r['status'],[200,201,204],true))throw new RuntimeException('Reader setup API HTTP '.(int)$r['status']);return $r;
+    };
+    // Recheck precise IDs immediately before any write. Do not alter an existing actor.
+    foreach(['/users/'.AV_READER_USER,'/roles/'.AV_READER_ROLE,'/policies/'.AV_READER_POLICY] as $route){$r=cms('GET',$route.'?fields=id',null,$auth);if($r['status']!==404)respond(409,['error'=>'Состояние настройки изменилось; существующие права не перезаписаны']);}
+    $job['run_id']=(int)$claims->run_id;$job['state']='REPAIRING';$job['created_ids']=[];avWritePrivateJson(avJobPath($nonce),$job);
+    try{
+        $call('POST','/policies',['id'=>AV_READER_POLICY,'name'=>'AEROVENTA Build Reader','admin_access'=>false,'app_access'=>false]);$created[]='/policies/'.AV_READER_POLICY;
+        $call('POST','/roles',['id'=>AV_READER_ROLE,'name'=>'AEROVENTA Build Reader','policies'=>[['policy'=>AV_READER_POLICY]]]);$created[]='/roles/'.AV_READER_ROLE;
+        $permissions=$call('POST','/permissions',avReaderPermissions());
+        foreach(($permissions['data']['data']??[]) as $p){if(isset($p['id']))$receipts[]=$p['id'];}
+        $call('POST','/users',['id'=>AV_READER_USER,'first_name'=>'AEROVENTA Build Reader','status'=>'active','email'=>null,'password'=>null,'role'=>AV_READER_ROLE,'token'=>$token]);$created[]='/users/'.AV_READER_USER;
+        $read=cms('GET','/items/content?fields=id,title&limit=100',null,$token);$files=cms('GET','/files?fields=id&limit=100',null,$token);
+        if($read['status']!==200||!is_array($read['data']['data']??null)||count($read['data']['data'])<49||$files['status']!==200||count($files['data']['data']??[])<98)throw new RuntimeException('Reader required content/media access not confirmed');
+        foreach(['/users?fields=id&limit=1','/roles?fields=id&limit=1','/policies?fields=id&limit=1','/permissions?fields=id&limit=1','/items/requests?fields=id&limit=1','/items/publication_jobs?fields=id&limit=1'] as $route){if(cms('GET',$route,null,$token)['status']!==403)throw new RuntimeException('Reader forbidden collection was accessible');}
+        $first=$read['data']['data'][0];
+        // A same-value probe must be denied. No changed content is submitted.
+        if(cms('PATCH','/items/content/'.rawurlencode($first['id']),['title'=>$first['title']],$token)['status']!==403)throw new RuntimeException('Reader write denial not confirmed');
+        $p=$call('GET','/permissions?filter[policy][_eq]='.AV_READER_POLICY.'&fields=id,collection,action&limit=100');
+        $actual=$p['data']['data']??[];if(count($actual)!==9||array_filter($actual,static fn($x)=>($x['action']??null)!=='read'))throw new RuntimeException('Reader scope readback mismatch');
+        $user=$call('GET','/users/'.AV_READER_USER.'?fields=id,role.id,role.policies.policy.id,role.policies.policy.admin_access,role.policies.policy.app_access');
+        if(($user['data']['data']['role']['id']??null)!==AV_READER_ROLE)throw new RuntimeException('Reader role mismatch');
+        $policies=$user['data']['data']['role']['policies']??[];
+        if(count($policies)!==1||($policies[0]['policy']['id']??null)!==AV_READER_POLICY||($policies[0]['policy']['admin_access']??null)!==false||($policies[0]['policy']['app_access']??null)!==false)throw new RuntimeException('Reader privileged policy detected');
+        $job['state']='COMPLETE';$job['verified']=['content_read'=>count($read['data']['data']),'images_read'=>count($files['data']['data']),'permission_rows'=>9,'write_denied'=>true,'users_roles_requests_jobs_denied'=>true,'studio_access'=>false,'new_secret_generated'=>false];
+        unset($job['owner_session']);$job['completed_at']=time();$job['created_ids']=$created;$job['permission_ids']=$receipts;avWritePrivateJson(avJobPath($nonce),$job);
+        respond(200,['ok'=>true,'verified'=>$job['verified']]);
+    }catch(Throwable $error){
+        // Exact, preflight-missing IDs only. Existing administrator and content are untouched.
+        $cleanup=true;foreach(array_reverse($created) as $route){try{$r=cms('DELETE',$route,null,$auth);if(!in_array($r['status'],[204,200,404],true))$cleanup=false;}catch(Throwable $e){$cleanup=false;}}
+        $job['state']=$cleanup?'FAILED_ROLLED_BACK':'FAILED_ROLLBACK_REQUIRED';$job['created_ids']=$created;$job['permission_ids']=$receipts;unset($job['owner_session']);avWritePrivateJson(avJobPath($nonce),$job);
+        error_log('[AEROVENTA Reader recovery] '.preg_replace('/[^a-zA-Z0-9 _.-]/','',substr($error->getMessage(),0,120)));
+        respond(502,['error'=>$cleanup?'Настройка не подтверждена; созданные объекты удалены. Содержимое не менялось.':'Настройка не подтверждена; требуется завершить откат только созданных объектов. Содержимое не менялось.']);
+    }
+}

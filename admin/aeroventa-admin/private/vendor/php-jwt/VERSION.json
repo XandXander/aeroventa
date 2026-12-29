@@ -1,0 +1,16 @@
+{
+  "package": "firebase/php-jwt",
+  "version": "v7.3.1",
+  "source": "https://github.com/googleapis/php-jwt",
+  "commit": "3fa0862d301f0a84395ae359332315206ae64bf3",
+  "files": {
+    "Key.php": "458bc77981ae49a8fd15dee7781d5b69e88e701536901488a90241134d522e07",
+    "ExpiredException.php": "fe92315afbde5a898deabc1562b0f1bc3793bade3c2e61231619aa4849cf476d",
+    "SignatureInvalidException.php": "fc624b17bf730387079c3b25dd282743259bd3c6c20920e007879412c85ebdee",
+    "JWK.php": "3a91e3cbe4fbfc46de5175d38b66e8741d6430412192ad170e0c252c4bec72fe",
+    "JWT.php": "966874eca5822ade8c7d729e0b2b1679862132abeef2fde2f36b3b3269267a48",
+    "JWTExceptionWithPayloadInterface.php": "899678f85fe560248895cf921b70ec95ad87b68d5c4da4ff561870d6942cacac",
+    "LICENSE": "00e641cb185172e752bb3ab744925502c099dca06c9ecf53ea6fba941a65910c",
+    "BeforeValidException.php": "77fe003a44eb941bfd2fac7399f8ca761511a2ad49117f093ef12489b6f09cd0"
+  }
+}

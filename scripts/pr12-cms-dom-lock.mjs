@@ -5,7 +5,7 @@ import path from 'node:path';
 import { readAcceptedBlueprint } from './pr12-cms-blueprint-decode.mjs';
 const selected=(process.env.AEROVENTA_INCREMENTAL_PATHS||'').split(',').map(x=>x.trim()).filter(Boolean);
 const base=path.resolve('release_out/approved-astro');
-const approved=process.argv.includes('--review')?false:true;
+const approved=(process.argv.includes('--review')||process.env.AEROVENTA_PRIVATE_DRAFT_CANDIDATE==='1')?false:true;
 const accepted=JSON.parse((await readAcceptedBlueprint()).toString('utf8'));
 const baselines=new Map(accepted.pages.map(p=>[p.path,new Map(p.blocks.flatMap(b=>b.data.fields).map(f=>[f.key,f]))]));
 const safePath=p=>/^\/(?:[a-z0-9-]+\/)*$/.test(p);

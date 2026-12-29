@@ -45,8 +45,10 @@ function assertSafePublishedRecord(item: ContentRecord): ContentRecord {
   if (forbiddenPublishedPaths.has(normalizedPath)) {
     throw new Error(`Published content conflicts with reserved migration route: ${normalizedPath}`);
   }
-  if (item.status !== 'published') throw new Error(`Refusing non-published Directus item: ${normalizedPath}`);
-  if (!item.owner_approved_at) throw new Error(`Refusing unapproved Directus item: ${normalizedPath}`);
+  const privateCandidate = import.meta.env.AEROVENTA_PRIVATE_DRAFT_CANDIDATE === '1';
+  if (privateCandidate && (item.status !== 'draft' || item.owner_approved_at !== null)) throw new Error('Private candidate requires unapproved draft');
+  if (!privateCandidate && item.status !== 'published') throw new Error(`Refusing non-published Directus item: ${normalizedPath}`);
+  if (!privateCandidate && !item.owner_approved_at) throw new Error(`Refusing unapproved Directus item: ${normalizedPath}`);
   if (!item.title?.trim()) throw new Error(`Published content item has no title: ${normalizedPath}`);
   if (!item.h1?.trim()) throw new Error(`Published content item has no H1: ${normalizedPath}`);
   if (item.robots_index && !item.seo_title?.trim()) throw new Error(`Indexable content item has no SEO title: ${normalizedPath}`);
@@ -64,7 +66,7 @@ function assertSafePublishedRecord(item: ContentRecord): ContentRecord {
   return {
     ...item, path: normalizedPath,
     ...(knownPublicPaths.has(normalizedPath) ? {robots_index:policyIndex,robots_follow:true,sitemap_include:policyIndex} : {}),
-    cms_blocks: normalizeCmsBlocks(item.body_blocks, normalizedPath, true),
+    cms_blocks: normalizeCmsBlocks(item.body_blocks, normalizedPath, !privateCandidate),
   };
 }
 
@@ -177,7 +179,7 @@ function hydrateReleaseMedia(item: ContentRecord): ContentRecord {
 
 async function fetchDirectusPage(base: string, offset: number, mode: DirectusMode): Promise<ContentRecord[]> {
   const url = new URL('/items/content', base);
-  if (mode === 'production' || mode === 'incremental') {
+  if ((mode === 'production' || mode === 'incremental') && import.meta.env.AEROVENTA_PRIVATE_DRAFT_CANDIDATE !== '1') {
     url.searchParams.set('filter[status][_eq]', 'published');
     url.searchParams.set('filter[owner_approved_at][_nnull]', 'true');
   } else {
@@ -218,7 +220,7 @@ async function fetchDirectusContent(base: string, mode: DirectusMode): Promise<C
     assertPublicIndexPolicy(publicIndexPolicy,items);
   } else if (mode === 'incremental') {
     const selected=String(import.meta.env.AEROVENTA_INCREMENTAL_PATHS||'').split(',').map(p=>p.trim()).filter(Boolean);
-    assertPublicIndexPolicy(publicIndexPolicy,items,selected);
+    assertPublicIndexPolicy(publicIndexPolicy,items,selected,import.meta.env.AEROVENTA_PRIVATE_DRAFT_CANDIDATE === '1');
   } else if (mode === 'preview') assertExactPreviewRouteSet(items);
   // Incremental releases intentionally do NOT require all 29 legacy records to
   // be owner-approved. Only the explicit release selection may be emitted.
@@ -265,6 +267,7 @@ export async function getAllContent(): Promise<ContentRecord[]> {
   const directusUrl = import.meta.env.DIRECTUS_URL;
   const releaseMode: string = String(import.meta.env.AEROVENTA_RELEASE_MODE || 'fixture');
 
+  if (import.meta.env.AEROVENTA_PRIVATE_DRAFT_CANDIDATE === '1' && releaseMode !== 'incremental') throw new Error('Private candidate only supported for exact selected builds');
   if (!allowedReleaseModes.has(releaseMode)) {
     throw new Error(`Unsupported AEROVENTA_RELEASE_MODE: ${releaseMode}`);
   }

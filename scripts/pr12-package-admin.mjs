@@ -19,18 +19,25 @@ const files=[
  'public_html/baseline-import.php',
  'public_html/cms-export.php',
  'public_html/editor-state.php',
+ 'public_html/github-job-auth.php',
+ 'public_html/private-review.php',
+ 'public_html/reader-repair.php',
  'public_html/assets/app.js',
  'public_html/assets/app.css',
  'public_html/assets/logo-header-color.svg',
  'public_html/assets/symbol-color.svg',
  'private/accepted-site-cms-blueprint-v1.json',
  'private/editor-catalog-v1.json',
+ 'private/review-snapshot-fields-v1.json',
+ ...['JWT','JWK','Key','BeforeValidException','ExpiredException','SignatureInvalidException','JWTExceptionWithPayloadInterface'].map(n=>'private/vendor/php-jwt/'+n+'.php'),
+ 'private/vendor/php-jwt/LICENSE',
+ 'private/vendor/php-jwt/VERSION.json',
 ];
 const sha=b=>createHash('sha256').update(b).digest('hex');
 const source=String(process.env.GITHUB_SHA||'').match(/^[a-f0-9]{40}$/)?.[0]||null;
 function run(exe,args,cwd){const r=spawnSync(exe,args,{cwd,encoding:'utf8',timeout:90000});if(r.status!==0)throw Error(`${exe} failed: ${(r.stderr||r.stdout).slice(0,700)}`);return r.stdout}
 if(process.argv.includes('--self-test')){
- if(files.length!==13||files.some(p=>p.includes('..') || (!p.startsWith('public_html/') && !['private/accepted-site-cms-blueprint-v1.json','private/editor-catalog-v1.json'].includes(p))))throw Error('unsafe source allowlist');
+ if(files.length!==26||new Set(files).size!==files.length||files.some(p=>p.includes('..')||! /^(public_html\/|private\/(?:accepted-site-cms-blueprint-v1\.json|editor-catalog-v1\.json|review-snapshot-fields-v1\.json|vendor\/php-jwt\/(?:JWT|JWK|Key|BeforeValidException|ExpiredException|SignatureInvalidException|JWTExceptionWithPayloadInterface)\.php|vendor\/php-jwt\/(?:LICENSE|VERSION\.json))$)/.test(p)))throw Error('unsafe source allowlist');
  console.log('AEROVENTA_ADMIN_PACKAGER_SELF_TEST_PASS');process.exit(0);
 }
 const work=await mkdtemp(path.join(tmpdir(),'aeroventa-admin-package-'));
@@ -39,7 +46,7 @@ try{
   for(const relative of files){
     const abs=path.resolve(root,relative);
     if(!abs.startsWith(root+path.sep))throw Error('path escapes admin');
-    const bytes=relative==='private/accepted-site-cms-blueprint-v1.json'?await readAcceptedBlueprint():relative==='private/editor-catalog-v1.json'?await readFile('migration/editor-catalog-v1.json'):await readFile(abs);
+    const bytes=relative==='private/accepted-site-cms-blueprint-v1.json'?await readAcceptedBlueprint():relative==='private/editor-catalog-v1.json'?await readFile('migration/editor-catalog-v1.json'):relative==='private/review-snapshot-fields-v1.json'?await readFile('migration/review-snapshot-fields-v1.json'):await readFile(abs);
     if(bytes.length===0||bytes.length>(relative.endsWith('.json')?2_800_000:120000))throw Error('unsafe file size '+relative);
     if(/\.(?:php|js|css)$/.test(relative)){
       const txt=bytes.toString('utf8');
@@ -60,8 +67,8 @@ GitHub source SHA: ${source||'not-set'}
 1. Сохраните текущую папку aeroventa-admin целиком для отката; НЕ затрагивайте aeroventa.ru.
 2. Распакуйте ZIP в СУЩЕСТВУЮЩУЮ папку aeroventa-admin, заменяя разрешённые файлы public_html; private/accepted-site-cms-blueprint-v1.json сохраните из пакета.
 3. НЕ трогайте private/aeroventa-release-config.php, токены, Directus, FTP, формы и AI-консультанта.
-4. Откройте https://admin.aeroventa.ru/ и нажмите «Перенос сайта» → «Проверить полноту переноса без изменений».
-5. При PASS 49/49 и 2342/2342 НЕ запускайте импорт повторно. При расхождении сохраните результат проверки — автоматических правок нет.
+4. Откройте https://admin.aeroventa.ru/ и проверьте вход, страницы, поля и медиатеку.
+5. Сверка 49 страниц / 2342 полей уже закрыта 29.12.2026. НЕ запускайте импорт или массовую синхронизацию повторно.
 6. Отдельно проверяйте конкретный утверждённый Astro preview до выпуска. Этот комплект НЕ публикует сайт и НЕ даёт разрешение на боевой выпуск.
 7. При ошибке восстановите ТОЛЬКО папку aeroventa-admin из резервной копии.
 

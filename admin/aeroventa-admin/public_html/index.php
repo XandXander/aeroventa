@@ -78,7 +78,7 @@ function cms(string $method, string $route, ?array $payload = null, ?string $tok
     curl_close($ch);
     if ($raw === false) throw new RuntimeException('Нет защищённого соединения с Directus: ' . substr($error,0,100));
     $decoded = json_decode($raw, true);
-    return ['status'=>$code, 'data'=>is_array($decoded) ? $decoded : []];
+    return ['status'=>$code, 'data'=>is_array($decoded) ? $decoded : [], 'raw'=>is_string($raw)?$raw:''];
 }
 function logged(): bool { return !empty($_SESSION['access']) && !empty($_SESSION['refresh']); }
 function refresh(): bool {
@@ -164,6 +164,9 @@ function errorResponse(int $code): never {
 
 define('AEROVENTA_EDITOR_ENTRY', true);
 require_once __DIR__ . '/editor-state.php';
+require_once __DIR__ . '/github-job-auth.php';
+require_once __DIR__ . '/private-review.php';
+require_once __DIR__ . '/reader-repair.php';
 require_once __DIR__ . '/release-bridge.php';
 require_once __DIR__ . '/reviewed-preview.php';
 require_once __DIR__ . '/baseline-import.php';
@@ -213,7 +216,10 @@ try {
             $_SESSION['csrf']=bin2hex(random_bytes(32));
             respond(200,['authenticated'=>false,'csrf'=>$_SESSION['csrf']]);
         }
+        if($action==='reader_repair_callback')avReaderRepairCallback($method);
         if (!logged()) respond(401,['error'=>'Войдите для просмотра данных']);
+        if($action==='reader_repair_start')avReaderRepairStart($method);
+        if($action==='reader_repair_status'&&$method==='GET')avReaderRepairStatus();
         if($method==='POST'&&in_array($action,['save','block_add','block_update','block_remove','block_approve','block_move','owner_approve','start_draft','page_save','history_restore'],true)){
             csrf();$payload=body();editorMutationLock(safeId((string)($payload['content_id']??$payload['id']??'')));
         }

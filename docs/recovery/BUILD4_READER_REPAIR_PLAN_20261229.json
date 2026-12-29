@@ -1,6 +1,6 @@
 {
   "format": "AEROVENTA_EXISTING_BUILD_READER_RECOVERY_PLAN_V1",
-  "status": "AWAITING_EXPLICIT_OWNER_APPROVAL_BEFORE_ACCESS_CHANGE",
+  "status": "OWNER_APPROVED_20261229_NOT_YET_EXECUTED",
   "observed": {"database":"av_dec16","users":1,"users_with_static_token":0,"reader_roles":0,"reader_policies":0,"existing_actions_reader_http_status":403,"evidence_run":52524556580},
   "purpose":"Restore the previously intended read-only Astro build access in the existing CMS. No public release.",
   "credential":"Reuse ONLY the already configured DIRECTUS_STATIC_TOKEN from existing aeroventa Actions secrets; never generate, print, return or commit a new token.",

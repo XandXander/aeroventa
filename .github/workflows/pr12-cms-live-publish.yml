@@ -3,6 +3,10 @@ name: AEROVENTA - manually approved CMS-to-live release
 on:
   workflow_dispatch:
     inputs:
+      repair_nonce:
+        description: 'Existing owner-approved read-only reader recovery operation (no publish)'
+        required: false
+        type: string
       approved_paths:
         description: 'Exact Owner-approved Directus paths; same paths as preview'
         required: true
@@ -41,8 +45,41 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  recover-existing-reader:
+    if: ${{ inputs.repair_nonce != '' && !inputs.go_live }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - name: Verify existing source and recovery-only request
+        env:
+          CONFIRMED: ${{ inputs.confirm_source_sha }}
+          RECOVERY_NONCE: ${{ inputs.repair_nonce }}
+          PATHS: ${{ inputs.approved_paths }}
+          PREVIEW: ${{ inputs.preview_run_id }}
+          ROLLBACK: ${{ inputs.rollback_deploy_run_id }}
+        run: |
+          test "$GITHUB_REF_NAME" = 'aeroventa/hiend-seo-owner-recovery-2026-10-13'
+          test "$CONFIRMED" = "$GITHUB_SHA"
+          test "$PATHS" = '/'
+          test -z "$PREVIEW$ROLLBACK"
+          [[ "$RECOVERY_NONCE" =~ ^[a-f0-9]{32}$ ]]
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version-file: .nvmrc
+      - name: Restore only the existing owner-authorized reader identity
+        env:
+          AEROVENTA_REPAIR_NONCE: ${{ inputs.repair_nonce }}
+          DIRECTUS_STATIC_TOKEN: ${{ secrets.DIRECTUS_STATIC_TOKEN }}
+        run: node scripts/pr12-reader-recovery-callback.mjs
+
   preview-build:
-    if: ${{ !inputs.go_live }}
+    if: ${{ !inputs.go_live && inputs.repair_nonce == '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -134,7 +171,7 @@ jobs:
           retention-days: 30
 
   publish-to-beget:
-    if: ${{ inputs.go_live && inputs.rollback_deploy_run_id == '' }}
+    if: ${{ inputs.go_live && inputs.repair_nonce == '' && inputs.rollback_deploy_run_id == '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment:
@@ -249,7 +286,7 @@ jobs:
           retention-days: 30
 
   manual-restore-to-beget:
-    if: ${{ inputs.go_live && inputs.rollback_deploy_run_id != '' }}
+    if: ${{ inputs.go_live && inputs.repair_nonce == '' && inputs.rollback_deploy_run_id != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment:

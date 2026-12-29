@@ -9,23 +9,9 @@ import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
 const root = path.resolve('release_out/approved-astro');
 const sha = data => createHash('sha256').update(data).digest('hex');
-const fieldNames = [
- 'id','path','slug','title','h1','content_type','business_role','status',
- 'robots_index','robots_follow','sitemap_include','knowledge_allowed','ai_origin',
- 'seo_title','seo_description','canonical_override','og_title','og_description',
- 'og_image','schema_type','schema_json_extra','published_at','updated_at_public',
- 'excerpt','body_html','body_html_safety_status','hero_file','lead_intent','owner_approved_at',
- 'body_blocks.sort','body_blocks.block_id.id','body_blocks.block_id.block_type',
- 'body_blocks.block_id.data','body_blocks.block_id.fact_checked'
-];
+import {fieldNames,canonical,contentRevision} from './lib/pr12-snapshot-contract.mjs';
 const paths = (process.env.AEROVENTA_INCREMENTAL_PATHS||'').split(',').map(s=>s.trim()).filter(Boolean);
 const validPath = p => /^\/(?:[a-z0-9-]+\/)*$/.test(p) && p.length<=220;
-function stable(value){
- if(Array.isArray(value))return value.map(stable);
- if(value && typeof value==='object')return Object.fromEntries(Object.keys(value).sort().map(k=>[k,stable(value[k])]));
- return value;
-}
-const canonical = value => JSON.stringify(stable(value));
 async function current(){
  const token=process.env.DIRECTUS_STATIC_TOKEN;
  if(!token)throw Error('Missing read-only Directus token');
@@ -41,13 +27,13 @@ async function current(){
   const items=(await r.json()).data;
   if(!Array.isArray(items)||items.length!==1)throw Error('Missing or duplicate CMS record '+p);
   const item=items[0];
-  if(item.status!=='published'||!item.owner_approved_at)throw Error('Owner approval revoked '+p);
-  records.push({path:p,id:item.id,approved_at:item.owner_approved_at,digest:sha(canonical(item))});
+  if(process.env.AEROVENTA_PRIVATE_DRAFT_CANDIDATE==='1'){if(item.status!=='draft'||item.owner_approved_at!==null)throw Error('Private candidate requires an unapproved draft '+p);}else{if(item.status!=='published'||!item.owner_approved_at||(item.body_blocks||[]).some(m=>m.block_id?.fact_checked!==true))throw Error('Owner approval revoked '+p);}
+  records.push({path:p,id:item.id,digest:contentRevision(item)});
  }
  const media=JSON.parse(await readFile(path.join(root,'media-registry.json'),'utf8'));
  if(media.format!=='AEROVENTA_CMS_MEDIA_REGISTRY_V1'||media.source_sha!==process.env.GITHUB_SHA)
    throw Error('Media registry missing or source drift');
- return {format:'AEROVENTA_APPROVED_CMS_SNAPSHOT_V1',source_sha:process.env.GITHUB_SHA||'',media_sha256:sha(canonical(media)),records};
+ return {format:'AEROVENTA_APPROVED_CMS_SNAPSHOT_V2',source_sha:process.env.GITHUB_SHA||'',media_sha256:sha(canonical(media)),records};
 }
 async function main(){
  const op=process.argv[2];

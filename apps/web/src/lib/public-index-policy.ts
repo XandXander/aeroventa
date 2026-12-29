@@ -14,7 +14,7 @@ type RecordLike = {
   robots_index?:boolean; robots_follow?:boolean; sitemap_include?:boolean;
   canonical_override?:string|null;
 };
-export function assertPublicIndexPolicy(policy:IndexPolicy, records:RecordLike[], selection?:string[]) {
+export function assertPublicIndexPolicy(policy:IndexPolicy, records:RecordLike[], selection?:string[], privateDraftCandidate=false) {
   if(policy.format!=='AEROVENTA_OWNER_PUBLIC_INDEX_POLICY_V1'||policy.origin!=='https://aeroventa.ru')
     throw new Error('Unrecognized Owner public index policy');
   const shouldIndex=new Set([...policy.already_indexable_paths,...policy.newly_indexable_paths]);
@@ -29,7 +29,7 @@ export function assertPublicIndexPolicy(policy:IndexPolicy, records:RecordLike[]
   for(const path of selected){
     if(!known.has(path))continue; // truly new content keeps existing approval gates
     const item=byPath.get(path);
-    if(!item||item.status!=='published'||!item.owner_approved_at)
+    if(!item || (privateDraftCandidate ? item.status!=='draft'||item.owner_approved_at!==null : item.status!=='published'||!item.owner_approved_at))
       throw new Error('Owner public index policy: published, approved record missing '+path);
     const expected=shouldIndex.has(path);
     let canonical='';

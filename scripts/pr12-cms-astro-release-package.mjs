@@ -33,7 +33,7 @@ async function cmsItem(p) {
  const data=(await (await get(url,{headers})).json()).data;
  if(!Array.isArray(data)||data.length!==1)throw Error('CMS route missing or ambiguous: '+p);
  const item=effectivePublicPolicy(data[0]);
- if(item.status!=='published'||!item.owner_approved_at)throw Error('Route not eligible for indexed public release: '+p);
+ if(process.env.AEROVENTA_PRIVATE_DRAFT_CANDIDATE==='1'){if(item.status!=='draft'||item.owner_approved_at!==null)throw Error('Private candidate requires an unapproved draft: '+p);}else if(item.status!=='published'||!item.owner_approved_at)throw Error('Route not eligible for public release: '+p);
  if(!item.h1?.trim()||!item.seo_title?.trim())throw Error('Required approved content fields absent: '+p);
  return item;
 }
@@ -104,7 +104,7 @@ async function generate() {
      const signature = text => (text.match(/<[/]?[a-z][a-z0-9-]*(?=[\s/>])/gi)||[]).join('|').toLowerCase();
      const resources = text => [...text.matchAll(/<(?:img|script|link)\b[^>]*\b(?:src|href)\s*=\s*["']([^"']+)["']/gi)].map(m=>m[1]).join('|');
      const managed=Boolean(item.hero_file) || (Array.isArray(item.body_blocks) && item.body_blocks.length>0);
-     if (managed && item.body_blocks.some(b=>b.block_id?.fact_checked!==true))
+     if (process.env.AEROVENTA_PRIVATE_DRAFT_CANDIDATE!=='1' && managed && item.body_blocks.some(b=>b.block_id?.fact_checked!==true))
        throw Error('Managed CMS block has not been fact-checked: '+p);
      const essential=text=>[...text.matchAll(/<(?:script|link)\b[^>]*\b(?:src|href)\s*=\s*["']([^"']+)["']/gi)].map(m=>m[1]).join('|');
      if (essential(original.toString('utf8')) !== essential(html))
