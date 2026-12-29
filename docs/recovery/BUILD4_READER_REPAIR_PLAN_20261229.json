@@ -1,0 +1,17 @@
+{
+  "format": "AEROVENTA_EXISTING_BUILD_READER_RECOVERY_PLAN_V1",
+  "status": "AWAITING_EXPLICIT_OWNER_APPROVAL_BEFORE_ACCESS_CHANGE",
+  "observed": {"database":"av_dec16","users":1,"users_with_static_token":0,"reader_roles":0,"reader_policies":0,"existing_actions_reader_http_status":403,"evidence_run":52524556580},
+  "purpose":"Restore the previously intended read-only Astro build access in the existing CMS. No public release.",
+  "credential":"Reuse ONLY the already configured DIRECTUS_STATIC_TOKEN from existing aeroventa Actions secrets; never generate, print, return or commit a new token.",
+  "user":{"id":"d2d63b18-4032-4ca9-aab5-581fdd1e7601","first_name":"AEROVENTA Build Reader","status":"active","email":null,"password":null},
+  "role":{"id":"d2d63b18-4032-4ca9-aab5-581fdd1e7602","name":"AEROVENTA Build Reader"},
+  "policy":{"id":"d2d63b18-4032-4ca9-aab5-581fdd1e7603","name":"AEROVENTA Build Reader","admin_access":false,"app_access":false},
+  "read_collections":["content","content_blocks","content_block_map","content_categories","content_category_map","project_details","service_details","directus_files","site_settings"],
+  "forbidden_collections":["directus_users","directus_roles","directus_policies","directus_permissions","requests","publication_jobs"],
+  "forbidden_actions":["create","update","delete","share","invite","publish","manage_users","manage_roles","studio_access"],
+  "file_scope":{"allowed_types":["image/jpeg","image/png","image/webp","image/avif"],"public_access":false,"no_original_file_writes":true},
+  "site_settings_read_fields":["id","company_display_name","primary_business","phone","email","service_region","default_seo_title","default_seo_description","default_og_image","privacy_path","offer_path"],
+  "safety":["Recheck existing actor IDs and counts before creation; never overwrite a conflicting identity.","Use the authenticated existing owner API or the existing bounded runner only; no blanket sudo, new keys or public CMS exposure.","GitHub-to-admin callback, if needed to deliver the existing masked secret, requires a GitHub-signed short-lived OIDC identity tied to this repository/workflow/source and an unexpired explicit owner operation. No plaintext draft/secret artifacts.","Verify token reads only the required content/media; users/roles/requests and every write must remain forbidden.","Keep old key value out of chat, logs, URLs, manifests and Git source."],
+  "rollback":{"only_created_user":"d2d63b18-4032-4ca9-aab5-581fdd1e7601","only_created_role":"d2d63b18-4032-4ca9-aab5-581fdd1e7602","only_created_policy":"d2d63b18-4032-4ca9-aab5-581fdd1e7603","delete_only_rows_proven_created_by_this_operation":true,"existing_administrator_untouched":true,"content_and_media_untouched":true}
+}

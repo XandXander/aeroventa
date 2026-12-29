@@ -47,7 +47,7 @@ function mergeSitemap(originalXml, selected) {
  const existing=new Set(entries);
  let addition='';
  for(const row of selected){
-   if(effectivePublicPolicy({path:row.route}).sitemap_include===false)continue;
+   if(row.sitemap_include===false||effectivePublicPolicy({path:row.route}).sitemap_include===false)continue;
    if(!pathOk(row.route))throw Error('Unsafe selected sitemap route: '+row.route);
    const url=new URL(row.route,SITE).toString();
    if(existing.has(url)){
@@ -132,7 +132,7 @@ async function generate() {
    await mkdir(path.dirname(rollback),{recursive:true});
    await writeFile(rollback,original||Buffer.alloc(0));
    const before=original||Buffer.alloc(0);
-   files.push({path:rel,cms_id:item.id,cms_approved_at:item.owner_approved_at,is_new:!existed,
+   files.push({path:rel,cms_id:item.id,cms_approved_at:item.owner_approved_at,is_new:!existed,sitemap_include:item.sitemap_include===true,
      sha256_before:digest(before),sha256_after:digest(proposed),
      bytes_before:before.length,bytes_after:proposed.length});
  }
@@ -154,7 +154,7 @@ async function generate() {
  const sitemapBefore=Buffer.from(await sitemapRequest.arrayBuffer());
  if(sitemapBefore.length<30||sitemapBefore.length>2000000)throw Error('Unsafe sitemap length');
  const originalXml=sitemapBefore.toString('utf8');
- const updatedXml=mergeSitemap(originalXml,files.map(row=>({route:'/'+row.path.slice(0,-'index.html'.length),is_new:row.is_new})));
+ const updatedXml=mergeSitemap(originalXml,files.map(row=>({route:'/'+row.path.slice(0,-'index.html'.length),is_new:row.is_new,sitemap_include:row.sitemap_include})));
  if(updatedXml!==originalXml){
    const after=Buffer.from(updatedXml,'utf8');
    await writeFile(path.resolve(root,'sitemap.xml'),after);
@@ -293,6 +293,14 @@ if(process.argv.includes('--self-test')){
   let failed=false;try{indexOnlyHtml(invalid,'/blog/detail/example/')}catch{failed=true}
   if(!failed)throw Error('Unsafe metadata-only source accepted');
  }
+ const sitemapFixture='<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"><url><loc>https://aeroventa.ru/</loc></url></urlset>';
+ for(const row of [{route:'/privacy/',is_new:false},{route:'/blog/detail/new-draft/',is_new:true,sitemap_include:false}]){
+  if(mergeSitemap(sitemapFixture,[row])!==sitemapFixture)throw Error('Noindex route leaked into sitemap');
+ }
+ const privatePage=str.replace('/blog/detail/example/','/privacy/').replace('index,follow','noindex,follow');
+ validateHtml(privatePage,'/privacy/',{content_type:'page',robots_index:false});
+ let rejected=false;try{validateHtml(privatePage.replace('noindex,follow','index,follow'),'/privacy/',{content_type:'page',robots_index:false});}catch{rejected=true;}
+ if(!rejected)throw Error('Privacy indexing regression accepted');
  console.log('ASTRO_SELECTIVE_SELF_TEST_PASS');
 } else if(process.argv.includes('--owner-index-metadata-release')) {
  ownerIndexMetadataRelease().catch(e=>{console.error('OWNER_INDEX_METADATA_BLOCKED: '+e.message);process.exitCode=1;});
