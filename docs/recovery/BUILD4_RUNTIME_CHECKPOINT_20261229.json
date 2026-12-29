@@ -1,0 +1,48 @@
+{
+  "format": "AEROVENTA_BUILD4_RUNTIME_CHECKPOINT_V1",
+  "date_msk": "2026-12-29",
+  "source_sha": "a74d86b72efab00dc844235d40ad074879c389f5",
+  "installed_editor_source_sha": "233cb7db8fbbe5ca729ec44739fd4cb903cf3431",
+  "installer_run": 52529268664,
+  "bootstrap_native_ci_run": 52531773461,
+  "installer_artifact_id": 18148402139,
+  "installer_sha256": "c4b41f4d2ff8248a52535ff77c9324f935c7792d00f486b144ea7177b87a2fbd",
+  "hosting_backup": {
+    "path": "aeroventa-admin/AEROVENTA_ADMIN_BEFORE_BUILD4_20261229.zip",
+    "observed_size": "1.5 MB",
+    "observed_mode": "600",
+    "observed_timestamp_msk": "2026-12-29 16:21:43",
+    "scope": [
+      "private",
+      "public_html"
+    ],
+    "status": "CREATED_UI_OBSERVED",
+    "restore_drill": "NOT_EXECUTED"
+  },
+  "installation": {
+    "method": "owner-session one-shot pinned existing GitHub artifact",
+    "ui_receipt": "Комплект установлен: 233cb7db. Файлов: 26. Предыдущая админка сохранена вне public_html. Изменений CMS и публичного сайта: 0.",
+    "private_receipt_path": "aeroventa-admin/private/build4-install-233cb7db.json",
+    "previous_public_html": "aeroventa-admin/.build4-public-before-233cb7db",
+    "helper_path": "aeroventa-admin/public_html/build4-admin-update.php",
+    "status": "INSTALLER_SUCCESS_OBSERVED",
+    "live_authenticated_editor_acceptance": false
+  },
+  "reader_repair": {
+    "owner_approved": true,
+    "executed": false,
+    "reason": "After installation the existing owner session no longer authenticates; login form observed. Requires owner sign-in, then run approved reader recovery."
+  },
+  "public_release": false,
+  "cms_content_writes": 0,
+  "new_keys_generated": 0,
+  "source_ui": {
+    "mocked_api": true,
+    "checks": 147,
+    "fields_per_viewport": 2342,
+    "tested_js_sha256": "a70cd4afcdd0065dcd228bbc8bf355243dbd6da3f0c5f87dc75afac7f6119f73",
+    "tested_css_sha256": "8b80f197152f0e620e963647291b73abca833e6cd565e289892e7ce14c98c5e7"
+  },
+  "acceptance": "OPEN",
+  "next_action": "Owner signs in to existing admin; open Publication > service reading > restore agreed read-only access; verify private operation receipt and rerun real draft Astro only after actual reader PASS."
+}
