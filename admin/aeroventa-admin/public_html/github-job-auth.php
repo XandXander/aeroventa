@@ -29,8 +29,14 @@ function avGithubClaims(object $claims,array $job,string $purpose):void {
     $now=time();if(!is_int($claims->iat??null)||!is_int($claims->exp??null)||$claims->iat<($job['created_at']-60)||$claims->iat>$now+30||$claims->exp>$now+900||$claims->exp<=$now||!preg_match('/^[1-9][0-9]{5,14}$/D',(string)($claims->run_id??'')))throw new RuntimeException('Workflow identity expired');
     if(isset($job['run_id'])&&$job['run_id']>0&&(string)$job['run_id']!==(string)$claims->run_id)throw new RuntimeException('Workflow operation mismatch');
 }
+function avGithubAuthHeader(array $server):string {
+    $standard=$server['HTTP_AUTHORIZATION']??$server['REDIRECT_HTTP_AUTHORIZATION']??'';
+    $forwarded=$server['HTTP_X_AEROVENTA_WORKFLOW_IDENTITY']??'';
+    if(!is_string($standard)||!is_string($forwarded)||($standard!==''&&$forwarded!==''&&!hash_equals($standard,$forwarded)))throw new RuntimeException('Ambiguous workflow identity');
+    return $standard!==''?$standard:$forwarded;
+}
 function avVerifyGithubJob(array $job,string $purpose):object {
-    $auth=$_SERVER['HTTP_AUTHORIZATION']??'';
+    try{$auth=avGithubAuthHeader($_SERVER);}catch(Throwable $e){respond(403,['error'=>'Неверная подпись операции']);}
     if(!preg_match('/^Bearer ([A-Za-z0-9_.-]{100,12000})$/D',$auth,$m))respond(403,['error'=>'Требуется подписанная операция']);
     $jwt=$m[1];$parts=explode('.',$jwt);if(count($parts)!==3)respond(403,['error'=>'Неверная подпись операции']);
     $header=json_decode(base64_decode(strtr($parts[0],'-_','+/'),true)?:'',true);

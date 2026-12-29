@@ -7,6 +7,10 @@ require __DIR__.'/../admin/aeroventa-admin/public_html/reader-repair.php';
 require __DIR__.'/../admin/aeroventa-admin/public_html/private-review.php';
 function check(bool $pass,string $why):void {if(!$pass)throw new RuntimeException($why);}
 function denied(callable $call):void {try{$call();}catch(Throwable $e){return;}throw new RuntimeException('Expected denial');}
+check(avGithubAuthHeader(['HTTP_AUTHORIZATION'=>'Bearer standard'])==='Bearer standard','Standard header');
+check(avGithubAuthHeader(['HTTP_X_AEROVENTA_WORKFLOW_IDENTITY'=>'Bearer forwarded'])==='Bearer forwarded','CGI forwarded header');
+check(avGithubAuthHeader(['REDIRECT_HTTP_AUTHORIZATION'=>'Bearer redirected'])==='Bearer redirected','Redirected header');
+denied(fn()=>avGithubAuthHeader(['HTTP_AUTHORIZATION'=>'Bearer one','HTTP_X_AEROVENTA_WORKFLOW_IDENTITY'=>'Bearer two']));
 $job=['source_sha'=>str_repeat('a',40),'created_at'=>time()-5,'run_id'=>52524556580];
 $claims=(object)['iss'=>'https://token.actions.githubusercontent.com','aud'=>'https://admin.aeroventa.ru/build-reader-recovery','repository'=>'XandXander/aeroventa','repository_id'=>'1335822009','repository_owner_id'=>'178886134','ref'=>'refs/heads/aeroventa/hiend-seo-owner-recovery-2026-10-13','sha'=>$job['source_sha'],'workflow_ref'=>'XandXander/aeroventa/.github/workflows/pr12-cms-live-publish.yml@refs/heads/aeroventa/hiend-seo-owner-recovery-2026-10-13','event_name'=>'workflow_dispatch','iat'=>time(),'exp'=>time()+300,'run_id'=>'52524556580'];
 avGithubClaims($claims,$job,'build-reader-recovery');
