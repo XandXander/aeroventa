@@ -18,17 +18,19 @@ const files=[
  'public_html/reviewed-preview.php',
  'public_html/baseline-import.php',
  'public_html/cms-export.php',
+ 'public_html/editor-state.php',
  'public_html/assets/app.js',
  'public_html/assets/app.css',
  'public_html/assets/logo-header-color.svg',
  'public_html/assets/symbol-color.svg',
  'private/accepted-site-cms-blueprint-v1.json',
+ 'private/editor-catalog-v1.json',
 ];
 const sha=b=>createHash('sha256').update(b).digest('hex');
 const source=String(process.env.GITHUB_SHA||'').match(/^[a-f0-9]{40}$/)?.[0]||null;
 function run(exe,args,cwd){const r=spawnSync(exe,args,{cwd,encoding:'utf8',timeout:90000});if(r.status!==0)throw Error(`${exe} failed: ${(r.stderr||r.stdout).slice(0,700)}`);return r.stdout}
 if(process.argv.includes('--self-test')){
- if(files.length!==11||files.some(p=>p.includes('..') || (!p.startsWith('public_html/') && p!=='private/accepted-site-cms-blueprint-v1.json')))throw Error('unsafe source allowlist');
+ if(files.length!==13||files.some(p=>p.includes('..') || (!p.startsWith('public_html/') && !['private/accepted-site-cms-blueprint-v1.json','private/editor-catalog-v1.json'].includes(p))))throw Error('unsafe source allowlist');
  console.log('AEROVENTA_ADMIN_PACKAGER_SELF_TEST_PASS');process.exit(0);
 }
 const work=await mkdtemp(path.join(tmpdir(),'aeroventa-admin-package-'));
@@ -37,7 +39,7 @@ try{
   for(const relative of files){
     const abs=path.resolve(root,relative);
     if(!abs.startsWith(root+path.sep))throw Error('path escapes admin');
-    const bytes=relative==='private/accepted-site-cms-blueprint-v1.json'?await readAcceptedBlueprint():await readFile(abs);
+    const bytes=relative==='private/accepted-site-cms-blueprint-v1.json'?await readAcceptedBlueprint():relative==='private/editor-catalog-v1.json'?await readFile('migration/editor-catalog-v1.json'):await readFile(abs);
     if(bytes.length===0||bytes.length>(relative.endsWith('.json')?2_800_000:120000))throw Error('unsafe file size '+relative);
     if(/\.(?:php|js|css)$/.test(relative)){
       const txt=bytes.toString('utf8');

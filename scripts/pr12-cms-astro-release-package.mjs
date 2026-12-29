@@ -5,6 +5,7 @@
  * website is authoritative; files from a different source build never replace
  * unrelated live pages. This is NOT a deployment routine.
  */
+import {effectivePublicPolicy} from './lib/pr12-public-policy.mjs';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile, stat } from 'node:fs/promises';
 import path from 'node:path';
@@ -31,8 +32,8 @@ async function cmsItem(p) {
  url.searchParams.set('limit','2');
  const data=(await (await get(url,{headers})).json()).data;
  if(!Array.isArray(data)||data.length!==1)throw Error('CMS route missing or ambiguous: '+p);
- const item=data[0];
- if(item.status!=='published'||!item.owner_approved_at||item.robots_index!==true||item.robots_follow!==true||item.sitemap_include!==true)throw Error('Route not eligible for indexed public release: '+p);
+ const item=effectivePublicPolicy(data[0]);
+ if(item.status!=='published'||!item.owner_approved_at)throw Error('Route not eligible for indexed public release: '+p);
  if(!item.h1?.trim()||!item.seo_title?.trim())throw Error('Required approved content fields absent: '+p);
  return item;
 }
@@ -46,6 +47,7 @@ function mergeSitemap(originalXml, selected) {
  const existing=new Set(entries);
  let addition='';
  for(const row of selected){
+   if(effectivePublicPolicy({path:row.route}).sitemap_include===false)continue;
    if(!pathOk(row.route))throw Error('Unsafe selected sitemap route: '+row.route);
    const url=new URL(row.route,SITE).toString();
    if(existing.has(url)){
@@ -69,7 +71,7 @@ function validateHtml(html,p,item) {
  if(!title||!title.trim())throw Error('Missing SEO title: '+p);
  const robotTags=(html.match(/<meta\b[^>]*>/gi)||[]).filter(tag=>htmlAttr(tag,'name').toLowerCase()==='robots');
  const directives=htmlAttr(robotTags[0]||'','content').toLowerCase().split(/[\s,]+/);
- if(robotTags.length!==1||!directives.includes('index')||!directives.includes('follow')||directives.some(d=>['noindex','nofollow','none'].includes(d)))throw Error('Released document is not indexable and followable: '+p);
+ if(robotTags.length!==1||!directives.includes(item.robots_index!==false?'index':'noindex')||!directives.includes('follow')||directives.includes(item.robots_index!==false?'noindex':'index')||directives.some(d=>['nofollow','none'].includes(d)))throw Error('Released document conflicts with approved public index policy: '+p);
  const canonicalTags=(html.match(/<link\b[^>]*>/gi)||[]).filter(tag=>htmlAttr(tag,'rel').toLowerCase().split(/\s+/).includes('canonical'));
  if(canonicalTags.length!==1||htmlAttr(canonicalTags[0],'href')!==new URL(p,SITE).toString())throw Error('Released document is not self-canonical: '+p);
  if(/Implementation fixture|AEROVENTA DRAFT PREVIEW|data-aeroventa-preview/i.test(html))throw Error('Draft/fake content in released page: '+p);

@@ -59,8 +59,11 @@ function assertSafePublishedRecord(item: ContentRecord): ContentRecord {
     assertSafeHtml(body, normalizedPath);
   }
 
+  const knownPublicPaths = new Set([...publicIndexPolicy.already_indexable_paths, ...publicIndexPolicy.newly_indexable_paths, ...publicIndexPolicy.deferred_noindex_paths]);
+  const policyIndex = !publicIndexPolicy.deferred_noindex_paths.includes(normalizedPath);
   return {
     ...item, path: normalizedPath,
+    ...(knownPublicPaths.has(normalizedPath) ? {robots_index:policyIndex,robots_follow:true,sitemap_include:policyIndex} : {}),
     cms_blocks: normalizeCmsBlocks(item.body_blocks, normalizedPath, true),
   };
 }
@@ -73,8 +76,8 @@ function assertSafePreviewRecord(item: ContentRecord): ContentRecord {
   }
   if (item.status !== 'draft') throw new Error(`Preview accepts draft content only: ${normalizedPath}`);
   if (item.owner_approved_at !== null) throw new Error(`Preview draft unexpectedly has owner approval: ${normalizedPath}`);
-  if (item.robots_index !== false) throw new Error(`Preview draft is indexable in Directus: ${normalizedPath}`);
-  if (item.sitemap_include !== false) throw new Error(`Preview draft is included in sitemap: ${normalizedPath}`);
+  // Private draft preview always renders noindex below; public flags are independent.
+  // Preview output excludes all routes from sitemap, regardless of public policy.
   if (item.knowledge_allowed !== false) throw new Error(`Preview draft is enabled for AI knowledge: ${normalizedPath}`);
   if (item.ai_origin !== false) throw new Error(`Preview draft unexpectedly claims AI origin: ${normalizedPath}`);
   if (!item.title?.trim()) throw new Error(`Preview content item has no title: ${normalizedPath}`);

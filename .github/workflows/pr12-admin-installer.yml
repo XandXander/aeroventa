@@ -29,6 +29,7 @@ jobs:
         run: |
           set -euo pipefail
           for f in admin/aeroventa-admin/public_html/*.php; do php -l "$f"; done
+          php tests/test_editor_state.php
           node --check admin/aeroventa-admin/public_html/assets/app.js
           node --check scripts/pr12-package-admin.mjs
           node scripts/pr12-package-admin.mjs --self-test
@@ -43,17 +44,15 @@ jobs:
           ZIP=release_out/AEROVENTA_ADMIN_CANONICAL_INSTALL.zip
           test -f "$ZIP"
           unzip -tqq "$ZIP"
-          if unzip -Z1 "$ZIP" | grep -E '(^private/(?!accepted-site-cms-blueprint-v1\.json$)|\.env|\.user\.ini|\.php\.example|\.git/)' -P; then
-            echo "PRIVATE_DATA_IN_PUBLIC_INSTALL_PACKAGE" >&2
-            exit 1
-          fi
           python3 - <<'PY'
           import hashlib,json,zipfile
           p='release_out/AEROVENTA_ADMIN_CANONICAL_INSTALL.zip'
           with zipfile.ZipFile(p) as z:
               manifest=json.loads(z.read('MANIFEST_SHA256.json'))
               assert manifest['source_sha'] is not None
-              assert len(manifest['files'])==11
+              assert len(manifest['files'])==13
+              assert set(z.namelist())=={r['path'] for r in manifest['files']}|{'MANIFEST_SHA256.json','INSTALL_ADMIN_RU.txt'}
+              assert {n for n in z.namelist() if n.startswith('private/')}=={'private/accepted-site-cms-blueprint-v1.json','private/editor-catalog-v1.json'}
               for row in manifest['files']:
                   data=z.read(row['path'])
                   assert len(data)==row['bytes']

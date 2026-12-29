@@ -40,11 +40,13 @@ function respond(int $code, array $data): never {
     exit;
 }
 function body(): array {
-    if ((int)($_SERVER['CONTENT_LENGTH'] ?? 0) > 90000) respond(413, ['error'=>'Слишком большой запрос']);
+    static $cached=null;
+    if($cached!==null)return $cached;
+    if ((int)($_SERVER['CONTENT_LENGTH'] ?? 0) > (($_GET['action']??'')==='page_save'?2800000:180000)) respond(413, ['error'=>'Слишком большой запрос']);
     $json = file_get_contents('php://input');
     $data = json_decode($json ?: '{}', true);
     if (!is_array($data)) respond(400, ['error'=>'Некорректный запрос']);
-    return $data;
+    return $cached=$data;
 }
 function csrf(): void {
     $given = $_SERVER['HTTP_X_CSRF_TOKEN'] ?? '';
@@ -161,6 +163,7 @@ function errorResponse(int $code): never {
 }
 
 define('AEROVENTA_EDITOR_ENTRY', true);
+require_once __DIR__ . '/editor-state.php';
 require_once __DIR__ . '/release-bridge.php';
 require_once __DIR__ . '/reviewed-preview.php';
 require_once __DIR__ . '/baseline-import.php';
@@ -211,6 +214,14 @@ try {
             respond(200,['authenticated'=>false,'csrf'=>$_SESSION['csrf']]);
         }
         if (!logged()) respond(401,['error'=>'Войдите для просмотра данных']);
+        if($method==='POST'&&in_array($action,['save','block_add','block_update','block_remove','block_approve','block_move','owner_approve','start_draft','page_save','history_restore'],true)){
+            csrf();$payload=body();editorMutationLock(safeId((string)($payload['content_id']??$payload['id']??'')));
+        }
+        if($action==='editor_catalog'&&$method==='GET')respond(200,editorCatalog());
+        if($action==='start_draft')editorNewDraft($method);
+        if($action==='page_save')editorSavePage($method);
+        if($action==='editor_history')editorHistory($method);
+        if($action==='history_restore')editorHistory($method,true);
         if(in_array($action,['reviewed_preview','reviewed_media'],true))reviewedPreview($action,$method);
         if(in_array($action,['baseline_status','baseline_verify','baseline_import_page'],true))baselineImport($action,$method);
         if($action==='baseline_export')baselineExport($method);
@@ -218,18 +229,11 @@ try {
             releaseBridge($action,$method);
         }
         if ($action === 'dashboard' && $method === 'GET') {
-            $r = requestCms('GET','/items/content?fields=id,path,slug,title,h1,excerpt,seo_title,seo_description,og_title,og_description,hero_file,og_image,schema_type,canonical_override,body_html,body_html_safety_status,status,owner_approved_at,content_type&limit=100&sort=path');
-            if ($r['status']!==200) errorResponse($r['status']);
-            $items = $r['data']['data'] ?? [];
-            if (!is_array($items)) respond(502,['error'=>'Неверный ответ Directus']);
-            if (count($items)>=100) respond(409,['error'=>'Достигнут лимит 100 записей. Требуется постраничный просмотр.']);
+            $items=editorAllItems('/items/content','id,path,slug,title,h1,excerpt,seo_title,seo_description,og_title,og_description,hero_file,og_image,schema_type,canonical_override,body_html,body_html_safety_status,status,owner_approved_at,content_type','path,id');
             respond(200,['items'=>array_map('normalizeRecord',$items), 'publishingEnabled'=>false]);
         }
         if ($action === 'categories' && $method === 'GET') {
-            $r=requestCms('GET','/items/content_categories?fields=id,name,slug,path,description,status,category_type,seo_title,seo_description,robots_index&limit=100&sort=path');
-            if ($r['status']!==200) errorResponse($r['status']);
-            $rows=$r['data']['data']??[];
-            if(!is_array($rows) || count($rows)>=100)respond(409,['error'=>'Не удалось полностью загрузить разделы']);
+            $rows=editorAllItems('/items/content_categories','id,name,slug,path,description,status,category_type,seo_title,seo_description,robots_index','path,id');
             respond(200,['items'=>$rows]);
         }
         if ($action === 'create_category' && $method === 'POST') {
@@ -321,11 +325,8 @@ try {
             header('Content-Type: image/webp');header('Content-Length: '.strlen($bytes));echo $bytes;exit;
         }
         if ($action === 'media' && $method === 'GET') {
-            $r=requestCms('GET','/files?fields=id,filename_download,type,filesize,uploaded_on&limit=50&sort=-uploaded_on');
-            if ($r['status'] !== 200) errorResponse($r['status']);
-            $rows=$r['data']['data']??[];
-            if(!is_array($rows))respond(502,['error'=>'Некорректный ответ']);
-            respond(200,['items'=>array_map(static fn($x)=>array_intersect_key($x,array_flip(['id','filename_download','type','filesize','uploaded_on'])),$rows)]);
+            $rows=editorAllItems('/files','id,title,filename_download,type,filesize,uploaded_on','-uploaded_on,id');
+            respond(200,['items'=>$rows,'complete'=>true,'count'=>count($rows)]);
         }
         if ($action === 'create_article' && $method === 'POST') {
             csrf();$input=body();
@@ -378,6 +379,11 @@ try {
             $mapId=(int)($input['map_id']??0);$existing=null;
             foreach($all as $m){if((int)($m['id']??0)===$mapId){$existing=$m;break;}}
             if($action!=='block_add' && !$existing)respond(404,['error'=>'Секция не найдена на этой странице']);
+            if(in_array($action,['block_add','block_move'],true)){
+                $order=array_map(static fn($m)=>['id'=>(int)$m['id'],'sort'=>(int)$m['sort']],$all);
+                if(($input['before_order']??null)!==$order)respond(409,['error'=>'Состав или порядок блоков изменился. Обновите страницу перед повтором.']);
+            }
+
             if(in_array($action,['block_add','block_update'],true)) {
                 $kind=$action==='block_add'?(string)($input['block_type']??''):(string)($existing['block_id']['block_type']??'');
                 if(!in_array($kind,['text','cards','gallery','cta','dom_fields'],true))respond(400,['error'=>'Недопустимый тип секции']);
@@ -449,20 +455,20 @@ try {
                 }
                 if($action==='block_add'){
                     if(count($all)>=80)respond(409,['error'=>'Лимит секций страницы']);
-                    $b=requestCms('POST','/items/content_blocks',['block_type'=>$kind,'data'=>$data,'fact_checked'=>false]);
-                    if(!in_array($b['status'],[200,201],true))errorResponse($b['status']);
-                    $new=(string)($b['data']['data']['id']??'');
-                    if(!preg_match('/^[a-f0-9-]{36}$/i',$new))respond(502,['error'=>'Новая секция не получила ID']);
+                    editorSnapshot($id,$action);
                     $next=0;foreach($all as $m)$next=max($next,(int)($m['sort']??0)+1);
-                    $link=requestCms('POST','/items/content_block_map',['content_id'=>$id,'block_id'=>$new,'sort'=>$next]);
-                    if(!in_array($link['status'],[200,201],true)){
-                        requestCms('DELETE','/items/content_blocks/'.rawurlencode($new));
-                        respond(502,['error'=>'Не удалось привязать секцию к странице, откат создания запрошен']);
-                    }
+                    $create=requestCms('PATCH','/items/content/'.rawurlencode($id),['body_blocks'=>['create'=>[
+                        ['sort'=>$next,'block_id'=>['block_type'=>$kind,'data'=>$data,'fact_checked'=>false]]
+                    ]]]);
+                    if($create['status']!==200)errorResponse($create['status']);
+                    $check=requestCms('GET','/items/content_block_map?filter[content_id][_eq]='.rawurlencode($id).'&fields=id,sort,block_id.block_type,block_id.data&limit=100&sort=sort');
+                    $new=[];foreach(($check['data']['data']??[]) as $m)if(!in_array((int)$m['id'],array_map(static fn($old)=>(int)$old['id'],$all),true))$new[]=$m;
+                    if($check['status']!==200||count($new)!==1||($new[0]['block_id']['data']??null)!==$data)respond(409,['error'=>'Запись принята, но добавление блока не подтверждено. Обновите страницу перед повтором.']);
                     respond(201,['ok'=>true,'message'=>'Секция добавлена в черновик']);
                 }
                 if(($existing['block_id']['data']??null)!==($input['before']??null))
                     respond(409,['error'=>'Секция изменена другим редактором. Обновите страницу']);
+                editorSnapshot($id,$action);
                 $result=requestCms('PATCH','/items/content_blocks/'.rawurlencode((string)$existing['block_id']['id']),
                     ['data'=>$data,'fact_checked'=>false]);
                 if($result['status']!==200)errorResponse($result['status']);
@@ -471,6 +477,7 @@ try {
             if($action==='block_approve') {
                 if(!ownerAdmin())respond(403,['error'=>'Проверить факты может только владелец']);
                 if(($input['owner_confirmation']??'')!=='ФАКТЫ ПРОВЕРЕНЫ')respond(422,['error'=>'Нет явного подтверждения']);
+                editorSnapshot($id,$action);
                 $result=requestCms('PATCH','/items/content_blocks/'.rawurlencode((string)$existing['block_id']['id']),['fact_checked'=>true]);
                 if($result['status']!==200)errorResponse($result['status']);
                 respond(200,['ok'=>true,'message'=>'Секция проверена владельцем; сайт не опубликован']);
@@ -478,6 +485,7 @@ try {
             if($action==='block_remove') {
                 if(($existing['block_id']['block_type']??'')==='dom_fields')respond(409,['error'=>'Исходные элементы нельзя удалить через отвязку; измените их содержание']);
                 if(($input['owner_confirmation']??'')!=='ОТВЯЗАТЬ СЕКЦИЮ')respond(422,['error'=>'Отсутствует подтверждение удаления секции со страницы']);
+                editorSnapshot($id,$action);
                 $result=requestCms('DELETE','/items/content_block_map/'.$mapId);
                 if(!in_array($result['status'],[200,204],true))errorResponse($result['status']);
                 respond(200,['ok'=>true,'message'=>'Секция отвязана от черновика; данные блока не удалены']);
@@ -489,10 +497,18 @@ try {
                 $index=null;foreach($sorted as $i=>$m)if((int)$m['id']===$mapId){$index=$i;break;}
                 $other=$index===null?null:($sorted[$index+($direction==='up'?-1:1)]??null);
                 if(!$other)respond(200,['ok'=>true,'message'=>'Секция уже на краю списка']);
-                $swap=requestCms('PATCH','/items/content_block_map/'.$mapId,['sort'=>(int)$other['sort']]);
+                if(($other['block_id']['block_type']??'')==='dom_fields')respond(409,['error'=>'Нельзя переместить секцию через защищённый блок страницы.']);
+                editorSnapshot($id,$action);
+                // Directus updateBatch wraps both rows in one DB transaction.
+                $swap=requestCms('PATCH','/items/content_block_map',[
+                    ['id'=>$mapId,'sort'=>(int)$other['sort']],
+                    ['id'=>(int)$other['id'],'sort'=>(int)$existing['sort']]
+                ]);
                 if($swap['status']!==200)errorResponse($swap['status']);
-                $swapBack=requestCms('PATCH','/items/content_block_map/'.(int)$other['id'],['sort'=>(int)$existing['sort']]);
-                if($swapBack['status']!==200)respond(502,['error'=>'Порядок изменён частично, обновите список']);
+                $readback=requestCms('GET','/items/content_block_map?filter[id][_in]='.$mapId.','.(int)$other['id'].'&fields=id,sort&limit=2');
+                $positions=[];foreach(($readback['data']['data']??[]) as $m)$positions[(int)$m['id']]=(int)$m['sort'];
+                if($readback['status']!==200||($positions[$mapId]??null)!==(int)$other['sort']||($positions[(int)$other['id']]??null)!==(int)$existing['sort'])
+                    respond(502,['error'=>'Запись принята, но новый порядок не подтверждён. Обновите список перед повтором.']);
                 respond(200,['ok'=>true,'message'=>'Порядок секций изменён']);
             }
         }
@@ -556,9 +572,13 @@ try {
                 $changes['body_html']=$compiled;
                 $changes['body_html_safety_status']=$compiled===null?'not_applicable':'reviewed_safe';
             }
+            editorSnapshot($id,'save');
             $update=requestCms('PATCH','/items/content/'.rawurlencode($id),$changes);
             if($update['status']!==200)errorResponse($update['status']);
-            respond(200,['ok'=>true,'message'=>'Черновик сохранён в Directus. Сайт не опубликован.']);
+            $verify=requestCms('GET','/items/content/'.rawurlencode($id).'?fields='.implode(',',array_keys($changes)));
+            if($verify['status']!==200)respond(502,['error'=>'Запись принята, но проверка результата недоступна. Обновите страницу перед повтором.']);
+            foreach($changes as $key=>$value)if(($verify['data']['data'][$key]??null)!==$value)respond(409,['error'=>'Результат записи отличается от ожидаемого. Сохранённую копию не удаляем; обновите материал.']);
+            respond(200,['ok'=>true,'message'=>'Черновик сохранён и проверен. Сайт не изменён.']);
         }
         respond(404,['error'=>'Операция не найдена']);
     }

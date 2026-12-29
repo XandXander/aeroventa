@@ -69,8 +69,8 @@ function approvedItem(string $id): array {
     $r = requestCms('GET', '/items/content/' . rawurlencode($id) . '?fields=' . $fields);
     if ($r['status'] !== 200) errorResponse($r['status']);
     $item = $r['data']['data'] ?? [];
-    if (!is_array($item) || ($item['status']??'')!=='published' || empty($item['owner_approved_at']) || ($item['robots_index']??null)!==true || ($item['sitemap_include']??null)!==true) {
-        respond(409, ['error'=>'Для выпуска требуется утверждённый индексируемый материал Directus']);
+    if (!is_array($item) || ($item['status']??'')!=='published' || empty($item['owner_approved_at'])) {
+        respond(409, ['error'=>'Для выпуска требуется утверждённая редакция материала']);
     }
     if (!is_string($item['path']??null) || !preg_match('#^/(?:[a-z0-9-]+/)*$#D', $item['path'])) {
         respond(409, ['error'=>'Небезопасный адрес материала']);
@@ -98,7 +98,8 @@ function releaseBridge(string $action, string $method): never {
         $isLive=!empty($_SESSION['aeroventa_release_go_live']);
         respond(200,['run_id'=>$id,'status'=>$state,'conclusion'=>$conclusion,
             'requested_live'=>$isLive,
-            'live_confirmed'=>$isLive && $state==='completed' && $conclusion==='success',
+            'live_confirmed'=>false,
+            'readback_required'=>$isLive && $state==='completed' && $conclusion==='success',
             'preview_ready'=>!$isLive && $state==='completed' && $conclusion==='success',
             'preview_run_id'=>!$isLive ? $id : (int)($_SESSION['aeroventa_preview_run_id']??0),
             'workflow_url'=>'https://github.com/XandXander/aeroventa/actions/runs/'.$id]);
@@ -134,9 +135,9 @@ function releaseBridge(string $action, string $method): never {
             if(($link['block_id']['fact_checked']??false)!==true)
                 respond(409,['error'=>'Нельзя утвердить страницу с непроверенными секциями']);
         }
+        editorSnapshot($id,'owner_approve');
         $update=requestCms('PATCH','/items/content/'.rawurlencode($id),[
-            'status'=>'published','owner_approved_at'=>gmdate('Y-m-d\TH:i:s\Z'),
-            'robots_index'=>true,'sitemap_include'=>true
+            'status'=>'published','owner_approved_at'=>gmdate('Y-m-d\TH:i:s\Z')
         ]);
         if($update['status']!==200)errorResponse($update['status']);
         respond(200,['approved'=>true,'live'=>false,'message'=>'Материал утверждён в Directus. На рабочем сайте ничего не изменилось. Далее подготовьте проверочную сборку.']);

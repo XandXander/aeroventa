@@ -41,7 +41,7 @@ async function current(){
   const items=(await r.json()).data;
   if(!Array.isArray(items)||items.length!==1)throw Error('Missing or duplicate CMS record '+p);
   const item=items[0];
-  if(item.status!=='published'||!item.owner_approved_at||item.robots_index!==true||item.sitemap_include!==true)throw Error('Owner approval revoked '+p);
+  if(item.status!=='published'||!item.owner_approved_at)throw Error('Owner approval revoked '+p);
   records.push({path:p,id:item.id,approved_at:item.owner_approved_at,digest:sha(canonical(item))});
  }
  const media=JSON.parse(await readFile(path.join(root,'media-registry.json'),'utf8'));
