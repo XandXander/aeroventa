@@ -6,6 +6,7 @@ on:
       - aeroventa/hiend-seo-owner-recovery-2026-10-13
     paths:
       - 'admin/aeroventa-admin/**'
+      - 'scripts/admin/pr12-admin-update.php'
       - 'scripts/pr12-package-admin.mjs'
       - '.github/workflows/pr12-admin-installer.yml'
   workflow_dispatch:
@@ -31,6 +32,7 @@ jobs:
           for f in admin/aeroventa-admin/public_html/*.php; do php -l "$f"; done
           php tests/test_editor_state.php
           php tests/test_reader_recovery.php
+          php -l scripts/admin/pr12-admin-update.php
           find admin/aeroventa-admin/private/vendor -name '*.php' -exec php -l {} \;
           node --check admin/aeroventa-admin/public_html/assets/app.js
           node --check scripts/pr12-package-admin.mjs
