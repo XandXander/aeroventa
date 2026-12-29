@@ -1,6 +1,7 @@
 #!/usr/bin/env node
 /** Product source tests against an explicit fake API. NEVER production evidence. */
 import fs from 'node:fs/promises';
+import {createHash} from 'node:crypto';
 import {chromium} from 'playwright';
 import {readAcceptedBlueprint} from './pr12-cms-blueprint-decode.mjs';
 const catalog=JSON.parse(await fs.readFile('migration/editor-catalog-v1.json','utf8'));
@@ -34,10 +35,11 @@ await page.route('**/*',async route=>{
  }else return route.fulfill({status:404,contentType:'application/json',body:'{"error":"Not mocked"}'});
  await route.fulfill({contentType:'application/json',body:JSON.stringify(result)});
 });
-const report={format:'AEROVENTA_BUILD4_EDITOR_SOURCE_QA_V1',runtime_evidence:false,route_checks:[],checks:[],errors};
+const report={format:'AEROVENTA_BUILD4_EDITOR_SOURCE_QA_V1',runtime_evidence:false,mocked_api:true,source_files_sha256:Object.fromEntries(Object.entries(assets).map(([name,text])=>[name,createHash('sha256').update(text).digest('hex')])),route_checks:[],checks:[],errors};
 function assert(ok,message){if(!ok)throw Error(message);}
 try{
  await page.goto('https://admin.fixture.invalid/');await page.getByRole('heading',{name:'Обзор',exact:true}).waitFor();
+ assert(!(await page.locator('.sidebar nav').innerText()).includes('undefined'),'Undefined navigation label');
  for(const viewport of [{width:1366,height:768},{width:390,height:844},{width:320,height:740}]){
   await page.setViewportSize(viewport);
   for(const x of records){

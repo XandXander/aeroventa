@@ -30,8 +30,8 @@ requireText(source, "url.searchParams.set('filter[status][_eq]', 'draft');", 'PR
 requireText(source, "url.searchParams.set('filter[owner_approved_at][_null]', 'true');", 'PREVIEW_NULL_APPROVAL_FILTER_MISSING');
 requireText(source, "item.status !== 'draft'", 'PREVIEW_DRAFT_ASSERT_MISSING');
 requireText(source, "item.owner_approved_at !== null", 'PREVIEW_OWNER_APPROVAL_ASSERT_MISSING');
-requireText(source, "item.robots_index !== false", 'PREVIEW_ROBOTS_ASSERT_MISSING');
-requireText(source, "item.sitemap_include !== false", 'PREVIEW_SITEMAP_ASSERT_MISSING');
+requireText(source, "robots_index: false", 'PREVIEW_OUTPUT_NOINDEX_ASSERT_MISSING');
+requireText(source, "sitemap_include: false", 'PREVIEW_OUTPUT_SITEMAP_EXCLUSION_MISSING');
 requireText(source, "item.knowledge_allowed !== false", 'PREVIEW_KNOWLEDGE_ASSERT_MISSING');
 requireText(source, "item.ai_origin !== false", 'PREVIEW_AI_ORIGIN_ASSERT_MISSING');
 requireText(source, 'assertExactPreviewRouteSet(items);', 'PREVIEW_EXACT_ROUTE_SET_MISSING');
