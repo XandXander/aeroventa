@@ -1,6 +1,12 @@
 <?php
 declare(strict_types=1);
 if(!defined('AEROVENTA_EDITOR_ENTRY')){http_response_code(404);exit;}
+function avReaderActorQueries():array {
+    // Directus deliberately returns 403 for a missing item; never treat 403 as absence.
+    $out=[];foreach(['/users'=>AV_READER_USER,'/roles'=>AV_READER_ROLE,'/policies'=>AV_READER_POLICY] as $root=>$id){
+        $out[]=$root.'?'.http_build_query(['filter'=>['id'=>['_eq'=>$id]],'fields'=>'id','limit'=>2],'','&',PHP_QUERY_RFC3986);
+    }return $out;
+}
 function avReaderPermissions():array {
     $scope=['content'=>['*'],'content_blocks'=>['*'],'content_block_map'=>['*'],
         'content_categories'=>['*'],'content_category_map'=>['*'],
@@ -24,10 +30,13 @@ function avReaderRepairStart(string $method):never {
     if((body()['owner_confirmation']??'')!=='ВОССТАНОВИТЬ ТОЛЬКО ЧТЕНИЕ')respond(422,['error'=>'Подтвердите восстановление только чтения']);
     if(!ownerAdmin())respond(403,['error'=>'Настройка доступна владельцу']);
     editorMutationLock(AV_READER_USER);
-    $reader=requestCms('GET','/users/'.AV_READER_USER.'?fields=id,status');
-    if($reader['status']===200)respond(200,['ready'=>true,'message'=>'Служебная учётная запись уже существует. Требуется проверка её области доступа, повторное создание не выполнялось.']);
-    if($reader['status']!==404)errorResponse($reader['status']);
-    foreach(['/roles/'.AV_READER_ROLE,'/policies/'.AV_READER_POLICY] as $route){$r=requestCms('GET',$route.'?fields=id');if($r['status']!==404)respond(409,['error'=>'Идентификатор настройки уже занят. Изменений нет.']);}
+    foreach(avReaderActorQueries() as $route){
+        $r=requestCms('GET',$route);
+        if($r['status']!==200)errorResponse($r['status']);
+        $rows=$r['data']['data']??null;
+        if(!is_array($rows)||!array_is_list($rows))respond(502,['error'=>'Некорректный ответ проверки служебной учётной записи. Изменений нет.']);
+        if($rows!==[])respond(409,['error'=>'Идентификатор настройки уже занят. Существующие права не перезаписаны.']);
+    }
     $job=avNewOwnerJob('reader-repair');$config=releaseConfig();
     $r=githubCall('POST','/repos/XandXander/aeroventa/actions/workflows/pr12-cms-live-publish.yml/dispatches',[
         'ref'=>'aeroventa/hiend-seo-owner-recovery-2026-10-13','return_run_details'=>true,'inputs'=>['approved_paths'=>'/','go_live'=>'false','confirm_source_sha'=>$job['source_sha'],'repair_nonce'=>$job['nonce']]],$config);
@@ -52,7 +61,7 @@ function avReaderRepairCallback(string $method):never {
         }$failure=[];return $r;
     };
     // Recheck precise IDs immediately before any write. Do not alter an existing actor.
-    foreach(['/users/'.AV_READER_USER,'/roles/'.AV_READER_ROLE,'/policies/'.AV_READER_POLICY] as $route){$r=cms('GET',$route.'?fields=id',null,$auth);if($r['status']!==404)respond(409,['error'=>'Состояние настройки изменилось; существующие права не перезаписаны']);}
+    foreach(avReaderActorQueries() as $route){$r=cms('GET',$route,null,$auth);if($r['status']!==200||($r['data']['data']??null)!==[])respond(409,['error'=>'Состояние настройки изменилось или недоступно; существующие права не перезаписаны']);}
     $job['run_id']=(int)$claims->run_id;$job['state']='REPAIRING';$job['created_ids']=[];avWritePrivateJson(avJobPath($nonce),$job);
     try{
         $call('POST','/policies',['id'=>AV_READER_POLICY,'name'=>'AEROVENTA Build Reader','admin_access'=>false,'app_access'=>false]);$created[]='/policies/'.AV_READER_POLICY;
