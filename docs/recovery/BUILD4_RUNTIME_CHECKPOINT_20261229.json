@@ -30,8 +30,30 @@
   },
   "reader_repair": {
     "owner_approved": true,
-    "executed": false,
-    "reason": "After installation the existing owner session no longer authenticates; login form observed. Requires owner sign-in, then run approved reader recovery."
+    "executed": true,
+    "restored": false,
+    "last_run": 52735155739,
+    "prior_failure_run": 52535805486,
+    "reason": "POST /policies returns routing404; reader system endpoints unavailable through accepted CMS edge.",
+    "private_prior_receipt": {
+      "state": "FAILED_ROLLED_BACK",
+      "created_ids": [],
+      "permission_ids": []
+    },
+    "exact_db_readback": {
+      "run": 52736390491,
+      "users": 0,
+      "roles": 0,
+      "policies": 0,
+      "permissions": 0
+    },
+    "native_gateway_inspect": {
+      "run": 52737227996,
+      "container": "wo-traefik-int",
+      "exit": 77
+    },
+    "new_key": false,
+    "cms_content_writes": 0
   },
   "public_release": false,
   "cms_content_writes": 0,
@@ -44,5 +66,32 @@
     "tested_css_sha256": "8b80f197152f0e620e963647291b73abca833e6cd565e289892e7ce14c98c5e7"
   },
   "acceptance": "OPEN",
-  "next_action": "Owner signs in to existing admin; open Publication > service reading > restore agreed read-only access; verify private operation receipt and rerun real draft Astro only after actual reader PASS."
+  "next_action": "Wait for explicit narrow CMS-edge scope exception. Do not retry missing-route reader creation or bypass native runner gate. On approval read actual native configuration, prepare/validate SHA-preserved exact diff and use only approved scoped existing path. Then restore exact Reader, private PHP-bound Astro preview, one separately approved useful release/readback/rollback.",
+  "last_updated_msk_date": "2026-12-30",
+  "latest_source_before_this_checkpoint": "3ec7157921a0000428656850f571a3c7834de14c",
+  "installed_patches": [
+    {
+      "file": "public_html/github-job-auth.php",
+      "source": "e681d5ec2f1fc27cc324e80697144cf203a69d07",
+      "purpose": "confirmed CGI signed-header forwarding fix"
+    },
+    {
+      "file": "public_html/reader-repair.php",
+      "source": "9b2b0221683f6c61b1e6b61175b3b5193cecac26",
+      "purpose": "nonsecret API failure stage/status/code; actual runtime failure readback"
+    },
+    {
+      "file": "public_html/assets/app.js",
+      "source_git_blob": "b76f62394e285eb0da9ac440d5d7cc1ab3567e81",
+      "purpose": "confirmed async service-button re-enable fix",
+      "saved_bytes": 79463,
+      "whole_result_compared_before_write": true
+    }
+  ],
+  "owner_scope_exception": {
+    "pending": true,
+    "reason": "Original explicit prohibition on Traefik changes; runner denies gateway inspect.",
+    "plan": "docs/recovery/BUILD4_CMS_ROUTE_SCOPE_20261230.json",
+    "allowed_by_exception_if_approved": "ONLY existing CMS edge rule and its matching native generator; same accepted Beget source-IP guard and Directus administrator authentication; needed system endpoints only; no Studio/DNS/TLS/other services/keys changes."
+  }
 }
