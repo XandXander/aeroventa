@@ -123,7 +123,7 @@
     }
   },
   "cms_route_maintenance": {
-    "status": "CORRECTED_OWNER_EXECUTION_PENDING",
+    "status": "OWNER_APPLIED_PENDING_AUTHENTICATED_HTTP_ACCEPTANCE",
     "rejected_source": "8e900c2df9dfaa0857b53f42ac9cc40abb309b86",
     "rejected_reason": "Host-namespace first-container-IP socket probe timed out before backup/config write; exact packet-path cause unproven",
     "evidence_library_id": "libfile_52906481a548819180e1a14207c03726",
@@ -134,7 +134,31 @@
     "generator_changed": false,
     "network_probes_from_vps": false,
     "successful_output_state": "CMS_ROUTE_WRITTEN_PENDING_BEGET_READBACK",
-    "runtime_acceptance": "NOT_CLAIMED",
-    "next": "Owner Moba output; existing Beget PHP authenticated endpoint/read-only reader acceptance; then private Astro preview"
+    "runtime_acceptance": "OWNER_SCREENSHOT_CONFIG_AND_CONTAINER_VISIBLE_HASH_MATCH_NO_RESTART",
+    "next": "Owner Moba output; existing Beget PHP authenticated endpoint/read-only reader acceptance; then private Astro preview",
+    "owner_evidence_library_id": "libfile_1b6e7faf8c2c81919256d187a93e62ff"
+  },
+  "reader_preflight_patch": {
+    "source": "bbcc16c0a61fed3400fa7aa34eb7d97cc5a2a27c",
+    "file": "aeroventa-admin/public_html/reader-repair.php",
+    "blob": "511b4a17c5bf34255256c060a2c2489bf2dfe88d",
+    "bytes": 11307,
+    "installed": true,
+    "persisted_readback_exact": true,
+    "native_php_ci": 52751220345,
+    "rollback_source": "9b2b0221683f6c61b1e6b61175b3b5193cecac26",
+    "reason": "Directus missing-item GET returns403; use exact filtered collection GET200/empty instead"
+  },
+  "continue_from": {
+    "gate": "OWNER_ADMIN_SESSION_EXPIRED_LOGIN_FORM_OBSERVED",
+    "reader": "RESTORATION_NOT_CONFIRMED_OLD_FAILED_RECEIPT",
+    "next": "Owner login to existing editor; single native recovery start;9 READ/negative scope acceptance; then private Astro preview",
+    "no_repeat": [
+      "Moba CMS route apply",
+      "full admin installation",
+      "49/2342 parity",
+      "title sync",
+      "FTPS proof"
+    ]
   }
 }
