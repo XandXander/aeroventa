@@ -66,7 +66,7 @@
     "tested_css_sha256": "8b80f197152f0e620e963647291b73abca833e6cd565e289892e7ce14c98c5e7"
   },
   "acceptance": "OPEN",
-  "next_action": "Wait for explicit narrow CMS-edge scope exception. Do not retry missing-route reader creation or bypass native runner gate. On approval read actual native configuration, prepare/validate SHA-preserved exact diff and use only approved scoped existing path. Then restore exact Reader, private PHP-bound Astro preview, one separately approved useful release/readback/rollback.",
+  "next_action": "Owner signs in to already-opened Beget native VPS console with EXISTING root account. Then perform ONLY approved CMS rule/generator read, verified rollback copies and exact diff BEFORE guarded native edit. Scope approval already granted; do not ask again. No new key, general sudo, wrapper or gateway changes before those prerequisites. Reader/preview/single approved release/readback/rollback remain OPEN.",
   "last_updated_msk_date": "2026-12-30",
   "latest_source_before_this_checkpoint": "3ec7157921a0000428656850f571a3c7834de14c",
   "installed_patches": [
@@ -89,9 +89,23 @@
     }
   ],
   "owner_scope_exception": {
-    "pending": true,
+    "pending": false,
     "reason": "Original explicit prohibition on Traefik changes; runner denies gateway inspect.",
     "plan": "docs/recovery/BUILD4_CMS_ROUTE_SCOPE_20261230.json",
-    "allowed_by_exception_if_approved": "ONLY existing CMS edge rule and its matching native generator; same accepted Beget source-IP guard and Directus administrator authentication; needed system endpoints only; no Studio/DNS/TLS/other services/keys changes."
+    "allowed_by_exception_if_approved": "ONLY existing CMS edge rule and its matching native generator; same accepted Beget source-IP guard and Directus administrator authentication; needed system endpoints only; no Studio/DNS/TLS/other services/keys changes.",
+    "approved": true,
+    "approved_date_msk": "2026-12-30",
+    "approved_plan_commit": "3ec7157921a0000428656850f571a3c7834de14c"
+  },
+  "current_gate": {
+    "type": "EXISTING_OWNER_ROOT_CONSOLE_LOGIN",
+    "server": "45.133.234.10",
+    "hostname": "yaygbkjqsl",
+    "provider_card": "Lighthearted Mirael",
+    "console": "Existing Beget native console, Ubuntu login prompt observed",
+    "file_manager": "Provider asked to ADD SSH key; declined, no grant.",
+    "runner_gateway_access": "Denied77, not bypassed",
+    "rdc_devices": "Offline",
+    "configuration_mutation": false
   }
 }
