@@ -66,7 +66,7 @@
     "tested_css_sha256": "8b80f197152f0e620e963647291b73abca833e6cd565e289892e7ce14c98c5e7"
   },
   "acceptance": "OPEN",
-  "next_action": "Owner signs in to already-opened Beget native VPS console with EXISTING root account. Then perform ONLY approved CMS rule/generator read, verified rollback copies and exact diff BEFORE guarded native edit. Scope approval already granted; do not ask again. No new key, general sudo, wrapper or gateway changes before those prerequisites. Reader/preview/single approved release/readback/rollback remain OPEN.",
+  "next_action": "Owner runs provided single immutable-commit/SHA-verified Moba block. Script verifies native host/hashes, private rollback copies and exact rule-only diff before atomic write, generator/unit/source-IP/TLS/other JSON untouched; native private routing checks and guarded rollback, no restart. Read actual output before any PASS. Work then restores exact Reader9 READ, negative permissions/media, private PHP-bound Astro preview, one separately approved useful release/readback/rollback. No new Beget login, keys or generator change.",
   "last_updated_msk_date": "2026-12-30",
   "latest_source_before_this_checkpoint": "3ec7157921a0000428656850f571a3c7834de14c",
   "installed_patches": [
@@ -98,14 +98,28 @@
     "approved_plan_commit": "3ec7157921a0000428656850f571a3c7834de14c"
   },
   "current_gate": {
-    "type": "EXISTING_OWNER_ROOT_CONSOLE_LOGIN",
+    "type": "OWNER_MOBA_APPLY_OUTPUT",
+    "host": "yaygbkjqsl",
     "server": "45.133.234.10",
-    "hostname": "yaygbkjqsl",
-    "provider_card": "Lighthearted Mirael",
-    "console": "Existing Beget native console, Ubuntu login prompt observed",
-    "file_manager": "Provider asked to ADD SSH key; declined, no grant.",
-    "runner_gateway_access": "Denied77, not bypassed",
-    "rdc_devices": "Offline",
-    "configuration_mutation": false
+    "root_moba_readback_received": true,
+    "config": {
+      "path": "/etc/wo-recovery-v2/traefik.d/wo-cms-edge.yml",
+      "sha256": "08826c208e1b0c92470b4ce67d041f350415f193ab18f93bd9ed80d23380c1c4",
+      "bytes": 920,
+      "mode": "0444"
+    },
+    "generator": {
+      "path": "/usr/local/sbin/wo-cms-edge-renew",
+      "sha256": "97e4c564f1f96eb7baec0172b7709db7c8e4b3ebfa9d68314a1a417250765738",
+      "change_required": false
+    },
+    "maintenance_source": {
+      "commit": "8e900c2df9dfaa0857b53f42ac9cc40abb309b86",
+      "path": "scripts/admin/pr12-cms-edge-maintenance.py",
+      "sha256": "1d975b13388b500d7fb1a4f305eb715610b5a7d651609959b84119e5707f02f0",
+      "expected_candidate_sha256": "946941ff06ce0ac3e0a1bfe29ac4b5ecfbb9aebe092d80fed45be8924de2a62b",
+      "local_exact_json_atomic_roundtrip_fixtures": "PASS_SOURCE_ONLY",
+      "executed_on_server": false
+    }
   }
 }
