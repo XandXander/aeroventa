@@ -150,15 +150,33 @@
     "reason": "Directus missing-item GET returns403; use exact filtered collection GET200/empty instead"
   },
   "continue_from": {
-    "gate": "OWNER_ADMIN_SESSION_EXPIRED_LOGIN_FORM_OBSERVED",
-    "reader": "RESTORATION_NOT_CONFIRMED_OLD_FAILED_RECEIPT",
-    "next": "Owner login to existing editor; single native recovery start;9 READ/negative scope acceptance; then private Astro preview",
+    "gate": "OWNER_LICENSE_DECISION_REQUIRED_CUSTOM_PERMISSION_RULES",
+    "reader": "EXACT9_READ_SCOPE_BLOCKED_BY_CONFIRMED_DIRECTUS12_ENTITLEMENT",
+    "next": "Supported licensing decision; then existing exact reader setup once, scope verification and private Astro preview",
     "no_repeat": [
-      "Moba CMS route apply",
+      "CMS route apply",
       "full admin installation",
       "49/2342 parity",
       "title sync",
-      "FTPS proof"
-    ]
+      "FTPS proof",
+      "failed reader setup before licensing resolution"
+    ],
+    "owner_session": "LOGIN_RESOLVED_OWNER_SIGNED_IN"
+  },
+  "reader_recovery_latest": {
+    "run_id": 52793530367,
+    "job_id": 163412653879,
+    "source_sha": "1583797e214e01c702cbb65cab7aa38156138759",
+    "state": "FAILED_ROLLED_BACK",
+    "failure": {
+      "stage": "POST /permissions",
+      "http_status": 403,
+      "api_code": "RESOURCE_RESTRICTED",
+      "confirmed_upstream_category": "custom_permission_rules_enabled"
+    },
+    "cleanup_evidence": "Native private receipt and owner UI message; no fresh SQL counts claimed",
+    "requests_after_failure": 0,
+    "public_changes": 0,
+    "new_secret_generated": false
   }
 }
