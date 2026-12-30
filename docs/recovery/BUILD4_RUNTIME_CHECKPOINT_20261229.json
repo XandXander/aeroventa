@@ -121,5 +121,20 @@
       "local_exact_json_atomic_roundtrip_fixtures": "PASS_SOURCE_ONLY",
       "executed_on_server": false
     }
+  },
+  "cms_route_maintenance": {
+    "status": "CORRECTED_OWNER_EXECUTION_PENDING",
+    "rejected_source": "8e900c2df9dfaa0857b53f42ac9cc40abb309b86",
+    "rejected_reason": "Host-namespace first-container-IP socket probe timed out before backup/config write; exact packet-path cause unproven",
+    "evidence_library_id": "libfile_52906481a548819180e1a14207c03726",
+    "source": "9b59f0465076ffac79ff1f4ece16e986721d39e0",
+    "script_sha256": "b954d1a96d999c147a80fb2fc2983e47e9dd8dec52d869e1b38b13f8b80d9ff3",
+    "configuration_before_sha256": "08826c208e1b0c92470b4ce67d041f350415f193ab18f93bd9ed80d23380c1c4",
+    "configuration_candidate_sha256": "946941ff06ce0ac3e0a1bfe29ac4b5ecfbb9aebe092d80fed45be8924de2a62b",
+    "generator_changed": false,
+    "network_probes_from_vps": false,
+    "successful_output_state": "CMS_ROUTE_WRITTEN_PENDING_BEGET_READBACK",
+    "runtime_acceptance": "NOT_CLAIMED",
+    "next": "Owner Moba output; existing Beget PHP authenticated endpoint/read-only reader acceptance; then private Astro preview"
   }
 }
