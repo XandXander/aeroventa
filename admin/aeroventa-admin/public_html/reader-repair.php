@@ -17,7 +17,7 @@ function avReaderRepairStatus():never {
     $file=avJobPath($nonce);if(!is_file($file)||is_link($file))respond(404,['error'=>'Операция не найдена']);
     $job=json_decode((string)file_get_contents($file),true,512,JSON_THROW_ON_ERROR);$state=$job['state']??'UNKNOWN';
     $messages=['PENDING'=>'Ожидается защищённое выполнение настройки.','REPAIRING'=>'Проверяются права служебного чтения.','COMPLETE'=>'Чтение восстановлено. Запись, заявки, управление пользователями и вход в системную панель запрещены.','FAILED_ROLLED_BACK'=>'Настройка не подтверждена; созданные объекты удалены.','FAILED_ROLLBACK_REQUIRED'=>'Требуется завершить откат только созданных служебных объектов.'];
-    respond(200,['state'=>$state,'verified'=>$job['verified']??null,'message'=>$messages[$state]??'Состояние требует проверки.']);
+    respond(200,['state'=>$state,'verified'=>$job['verified']??null,'failure'=>$job['failure']??null,'message'=>$messages[$state]??'Состояние требует проверки.']);
 }
 function avReaderRepairStart(string $method):never {
     if($method!=='POST')respond(405,['error'=>'Неверный метод']);csrf();
@@ -42,9 +42,14 @@ function avReaderRepairCallback(string $method):never {
     if(!refresh())respond(401,['error'=>'Требуется действующая сессия владельца']);
     $token=$input['existing_reader_token']??null;
     if(!is_string($token)||strlen($token)<20||strlen($token)>2048||preg_match('/[\x00-\x20\x7f]/',$token))respond(422,['error'=>'Существующий ключ сборки недоступен']);
-    $auth=(string)$_SESSION['access'];$created=[];$receipts=[];
-    $call=static function(string $method,string $route,?array $body=null)use($auth):array{
-        $r=cms($method,$route,$body,$auth);if(!in_array($r['status'],[200,201,204],true))throw new RuntimeException('Reader setup API HTTP '.(int)$r['status']);return $r;
+    $auth=(string)$_SESSION['access'];$created=[];$receipts=[];$failure=[];
+    $call=static function(string $method,string $route,?array $body=null)use($auth,&$failure):array{
+        $failure=['stage'=>$method.' '.(parse_url($route,PHP_URL_PATH)?:'unknown')];
+        $r=cms($method,$route,$body,$auth);if(!in_array($r['status'],[200,201,204],true)){
+            $failure['http_status']=(int)$r['status'];$e=$r['data']['errors'][0]['extensions']??[];
+            foreach(['code','field','type'] as $key){$v=$e[$key]??null;if(is_string($v)&&preg_match('/^[a-zA-Z0-9_.-]{1,80}$/D',$v))$failure['api_'.$key]=$v;}
+            throw new RuntimeException('Reader setup API HTTP '.(int)$r['status']);
+        }$failure=[];return $r;
     };
     // Recheck precise IDs immediately before any write. Do not alter an existing actor.
     foreach(['/users/'.AV_READER_USER,'/roles/'.AV_READER_ROLE,'/policies/'.AV_READER_POLICY] as $route){$r=cms('GET',$route.'?fields=id',null,$auth);if($r['status']!==404)respond(409,['error'=>'Состояние настройки изменилось; существующие права не перезаписаны']);}
@@ -73,8 +78,8 @@ function avReaderRepairCallback(string $method):never {
     }catch(Throwable $error){
         // Exact, preflight-missing IDs only. Existing administrator and content are untouched.
         $cleanup=true;foreach(array_reverse($created) as $route){try{$r=cms('DELETE',$route,null,$auth);if(!in_array($r['status'],[204,200,404],true))$cleanup=false;}catch(Throwable $e){$cleanup=false;}}
-        $job['state']=$cleanup?'FAILED_ROLLED_BACK':'FAILED_ROLLBACK_REQUIRED';$job['created_ids']=$created;$job['permission_ids']=$receipts;unset($job['owner_session']);avWritePrivateJson(avJobPath($nonce),$job);
+        $job['state']=$cleanup?'FAILED_ROLLED_BACK':'FAILED_ROLLBACK_REQUIRED';$job['created_ids']=$created;$job['permission_ids']=$receipts;$job['failure']=$failure;unset($job['owner_session']);avWritePrivateJson(avJobPath($nonce),$job);
         error_log('[AEROVENTA Reader recovery] '.preg_replace('/[^a-zA-Z0-9 _.-]/','',substr($error->getMessage(),0,120)));
-        respond(502,['error'=>$cleanup?'Настройка не подтверждена; созданные объекты удалены. Содержимое не менялось.':'Настройка не подтверждена; требуется завершить откат только созданных объектов. Содержимое не менялось.']);
+        respond(502,['failure'=>$failure,'error'=>$cleanup?'Настройка не подтверждена; созданные объекты удалены. Содержимое не менялось.':'Настройка не подтверждена; требуется завершить откат только созданных объектов. Содержимое не менялось.']);
     }
 }
