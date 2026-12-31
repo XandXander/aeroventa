@@ -95,7 +95,7 @@ def native_patch(old):
   need(ce['IPAddress']==cm['wan_ip'] and ce['MacAddress']==cm['wan_mac'] and ce.get('GwPriority')==1,'CMS_ENDPOINT')
   need(dg(Path('/etc/wo-recovery-v2/web-out.nft').read_bytes())==cm['fw_after_sha'],'CMS_EGRESS_POLICY')
   need(dg(Path('/root/WO_DEPLOY.py').read_bytes())==cm['main_sha'],'CMS_MAIN_GUARD')
-  for family,table,marker in [('inet','wo_web_out','av-cms-egress-deny'),('bridge','av_cms_isolation','av-cms-lateral-deny')]:
+  for family,table,marker in [('inet','wo_web_out','av-cms-egress-deny'),('inet','wo_web_out','av-cms-unknown-mac'),('inet','wo_web_out','av-cms-unknown-ip'),('bridge','av_cms_isolation','av-cms-lateral-deny'),('bridge','av_cms_isolation','av-cms-unknown-l2')]:
    rules=json.loads(run('/usr/sbin/nft','-j','list','table',family,table))['nftables']
    need(any(x.get('rule',{}).get('comment')==marker for x in rules),'CMS_KERNEL_POLICY')
   expected.add(cd['Id'])
@@ -103,21 +103,45 @@ def native_patch(old):
     after=old.replace(anchor,added+anchor);ast.parse(after)
     need(after.replace(added,'',1)==old,'NATIVE_NONSCOPED_DIFF');return after
 
-def firewall(old,mac):
+def wan_identities():
+    out={}
+    for name in sorted(PEERS):
+        c=inspect(name);need(c['State']['Running'],'PEER_NOT_RUNNING '+name)
+        ep=(c.get('NetworkSettings') or {}).get('Networks',{}).get(WAN) or {}
+        ip=ep.get('IPAddress') or '';mac=mac_text(ep.get('MacAddress'))
+        need(ip and mac,'PEER_WAN_ENDPOINT '+name)
+        out[name]={'ip':ip,'mac':mac}
+    return out
+
+def identity_sets(mac,identities):
+    need(isinstance(identities,dict) and set(identities)==PEERS,'WAN_IDENTITY_SCOPE')
+    macs={mac};ips={IP};net=ipaddress.ip_network('172.19.0.0/16')
+    for name,ident in identities.items():
+        peer_mac=mac_text(ident.get('mac'));peer_ip=ident.get('ip') or ''
+        need(re.fullmatch(r'(?:[0-9a-f]{2}:){5}[0-9a-f]{2}',peer_mac) and peer_mac!=mac,'PEER_MAC '+name)
+        addr=ipaddress.ip_address(peer_ip);need(addr.version==4 and addr in net and peer_ip!=IP,'PEER_IP '+name)
+        need(peer_mac not in macs and peer_ip not in ips,'PEER_IDENTITY_COLLISION '+name)
+        macs.add(peer_mac);ips.add(peer_ip)
+    return ', '.join(sorted(macs)), ', '.join(sorted(ips,key=ipaddress.ip_address))
+
+def firewall(old,mac,identities):
     need(re.fullmatch(r'02:ae:(?:[0-9a-f]{2}:){3}[0-9a-f]{2}',mac),'CMS_MAC')
+    macs,ips=identity_sets(mac,identities)
     need('av_cms_' not in old and 'av-cms-' not in old,'EXISTING_CMS_POLICY')
     header='table inet wo_web_out {'
     need(old.count(header)==1,'NFT_TABLE_DRIFT')
     out=old.replace(header,header+'\n set av_cms_license_v4 { type ipv4_addr; flags timeout; timeout 5m; }',1)
     pattern=r'(chain forward\s*\{\s*type filter hook forward priority -15;\s*policy accept;)'
     need(len(re.findall(pattern,out))==1,'NFT_FORWARD_DRIFT')
-    # Before same-bridge return and established allowances: no alternate egress.
+    # Exact CMS identity first; then fail-close any unknown WAN IP/MAC before peer allowances.
     rules=f'''
   iifname "{BRIDGE}" ether saddr {mac} ip saddr {IP} oifname "eth0" ip daddr @av_cms_license_v4 tcp dport 443 ct state {{ new, established }} counter accept comment "av-cms-license-https"
   iifname "{BRIDGE}" ether saddr {mac} ip saddr {IP} oifname "eth0" ip daddr {{ 1.1.1.1, 8.8.8.8 }} udp dport 53 ct state {{ new, established }} counter accept comment "av-cms-dns"
   iifname "{BRIDGE}" ether saddr {mac} ip saddr {IP} oifname "eth0" ip daddr {{ 1.1.1.1, 8.8.8.8 }} tcp dport 53 ct state {{ new, established }} counter accept
   iifname "{BRIDGE}" ether saddr {mac} counter drop comment "av-cms-egress-deny"
   iifname "{BRIDGE}" ip saddr {IP} counter drop
+  iifname "{BRIDGE}" ether saddr != {{ {macs} }} counter drop comment "av-cms-unknown-mac"
+  iifname "{BRIDGE}" ip saddr != {{ {ips} }} counter drop comment "av-cms-unknown-ip"
 '''
     out=re.sub(pattern,lambda m:m[1]+rules,out,count=1)
     out+=f'''
@@ -128,10 +152,24 @@ table bridge av_cms_isolation {{
   type filter hook forward priority -310; policy accept;
   meta ibrname "{BRIDGE}" ether saddr {mac} counter drop comment "av-cms-lateral-deny"
   meta obrname "{BRIDGE}" ether daddr {mac} counter drop
+  meta ibrname "{BRIDGE}" ether saddr != {{ {macs} }} counter drop comment "av-cms-unknown-l2"
  }}
 }}
 '''
     return out
+
+def prove_kernel_policy(mac,identities):
+    macs,ips=identity_sets(mac,identities)
+    inet=run('/usr/sbin/nft','list','table','inet','wo_web_out').decode()
+    bridge=run('/usr/sbin/nft','list','table','bridge','av_cms_isolation').decode()
+    need(mac in inet and IP in inet,'KERNEL_CMS_IDENTITY')
+    for marker in ('av-cms-license-https','av-cms-dns','av-cms-egress-deny','av-cms-unknown-mac','av-cms-unknown-ip'):
+        need(marker in inet,'KERNEL_POLICY '+marker)
+    for marker in ('av-cms-lateral-deny','av-cms-unknown-l2'):
+        need(marker in bridge,'KERNEL_POLICY '+marker)
+    for ident in identities.values():
+        need(ident['mac'] in inet and ident['ip'] in inet and ident['mac'] in bridge,'KERNEL_PEER_IDENTITY')
+    need(all(x in inet for x in macs.split(', ')) and all(x in inet for x in ips.split(', ')),'KERNEL_IDENTITY_SET')
 
 def addresses():
     ips=set()
@@ -397,8 +435,7 @@ def verify(s,probes=False):
     need(peers()==s['peers'],'OTHER_CONTAINER_CHANGED')
     need(set(d['NetworkSettings']['Networks'])=={NET,WAN},'CMS_NETWORKS')
     ep=d['NetworkSettings']['Networks'][WAN];need(ep['IPAddress']==IP and ep['MacAddress']==s['wan_mac'] and ep.get('GwPriority')==1,'CMS_ENDPOINT')
-    for family,table,marker in [('inet','wo_web_out','av-cms-egress-deny'),('bridge','av_cms_isolation','av-cms-lateral-deny')]:
-        j=json.loads(run('/usr/sbin/nft','-j','list','table',family,table))['nftables'];need(any(x.get('rule',{}).get('comment')==marker for x in j),'CMS_KERNEL_GUARD')
+    prove_kernel_policy(s['wan_mac'],s['wan_peers'] if s.get('wan_peers') else wan_identities())
     private_ping()
     if probes:
         # No key, content, provider inference or administrative API calls.
@@ -542,19 +579,43 @@ def original_backend():
     checked(SOCKET_HELPER,SOCKET_HELPER_SHA)
     backend_ping(old['Id']);return old
 
-def complete_owned_rollback_tail(previous):
-    # Finish only matching leftover V4 files/units. Do not replay a completed rollback.
+def prove_candidate_stopped(cid):
+    need(re.fullmatch(r'[0-9a-f]{64}',cid),'CANDIDATE_ID_FORMAT')
+    d=inspect(cid)
+    need(d['Id']==cid and not d['State'].get('Running') and not d['State'].get('Paused'),'CANDIDATE_NOT_STOPPED')
+    need((d.get('HostConfig') or {}).get('RestartPolicy',{}).get('Name')=='no','CANDIDATE_RESTART_ENABLED')
+    return d
+
+def verify_owned_operation_files(previous,mode):
+    # Prove every operation-owned artifact before any recovery/rollback mutation.
     point=Path(previous['checkpoint'])
     need(point.resolve()==point and point.parent==BASE,'PRIOR_CHECKPOINT_SCOPE')
+    checked(MAIN,MAIN_SHA)
+    helper_sha=previous.get('socket_helper_sha') or SOCKET_HELPER_SHA
+    need(sha(checked(SOCKET_HELPER)) in {SOCKET_HELPER_SHA,helper_sha},'OWNED_PROXY_DRIFT')
+    for path,name,after_key in ((FW,'firewall.before','fw_after_sha'),(NATIVE,'native.before','native_after_sha')):
+        before=checked(point/name);current=checked(path);allowed={sha(before),FW_SHA if path==FW else NATIVE_SHA}
+        if previous.get(after_key):allowed.add(previous[after_key])
+        need(sha(current) in allowed,'OWNED_FILE_DRIFT '+str(path))
+    for path,data in ((SVC,SERVICE),(TIMER,TIMING),(BOOT,BOOT_TEXT)):
+        if path.exists():need(checked(path)==data,'OWNED_UNIT_DRIFT '+str(path))
+    if HELPER.exists():
+        allowed={sha(Path(__file__).read_bytes())}
+        if previous.get('helper_sha'):allowed.add(previous['helper_sha'])
+        need(sha(checked(HELPER)) in allowed,'OWNED_HELPER_DRIFT')
+    if mode=='rollback':
+        need(previous.get('new_id'),'ROLLBACK_CANDIDATE_ID')
+    return point
+
+def complete_owned_rollback_tail(previous):
+    # Finish only matching leftover V4 files/units. Do not replay a completed rollback.
+    point=verify_owned_operation_files(previous,'recovery')
+    prove_candidate_stopped(previous['new_id'])
     for path,name in ((FW,'firewall.before'),(NATIVE,'native.before')):
-        before=checked(point/name)
-        current=checked(path)
-        allowed={sha(before)}
-        if previous.get('fw_after_sha') and path==FW:allowed.add(previous['fw_after_sha'])
-        if previous.get('native_after_sha') and path==NATIVE:allowed.add(previous['native_after_sha'])
-        need(sha(current) in allowed,'RECOVERY_EXTERNAL_FILE_DRIFT')
+        before=checked(point/name);current=checked(path)
         if current!=before:atomic(path,before,stat.S_IMODE(path.stat().st_mode))
     if sha(checked(FW))!=FW_SHA:atomic(FW,checked(point/'firewall.before'),stat.S_IMODE(FW.stat().st_mode))
+    prove_candidate_stopped(previous['new_id'])
     run('/usr/sbin/nft','-f',str(FW))
     p=subprocess.run(['/usr/sbin/nft','list','table','bridge','av_cms_isolation'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
     if p.returncode==0:run('/usr/sbin/nft','delete','table','bridge','av_cms_isolation')
@@ -590,21 +651,41 @@ def recover_original_access(previous,raw):
         print('CMS_ORIGINAL_PRIVATE_ACCESS_PROVEN',flush=True)
     return old
 
+def license_set_lifetime():
+    data=json.loads(run('/usr/sbin/nft','-j','list','set','inet','wo_web_out','av_cms_license_v4'))
+    flags=[];timeout=None;found=[]
+    for row in data.get('nftables',[]):
+        payload=row.get('set')
+        if not payload:continue
+        flags=payload.get('flags') or [];timeout=payload.get('timeout')
+        for item in payload.get('elem') or []:found.append(item)
+    need('timeout' in flags and timeout==300,'REFRESH_SET_TIMEOUT')
+    need(found,'REFRESH_SET_EMPTY')
+    lifetimes=[]
+    for item in found:
+        need(isinstance(item,dict) and isinstance(item.get('elem'),dict),'REFRESH_SET_ELEM_FORMAT')
+        elem=item['elem'];expires=elem.get('expires');addr=elem.get('val')
+        need(isinstance(addr,str) and ipaddress.ip_address(addr).version==4,'REFRESH_SET_ADDRESS')
+        need(isinstance(expires,int) and 0<expires<=300,'REFRESH_SET_EXPIRES')
+        if 'timeout' in elem:need(elem['timeout']==300,'REFRESH_ELEM_TIMEOUT')
+        lifetimes.append({'address':addr,'expires_sec':expires,'timeout_sec':elem.get('timeout',timeout)})
+    return lifetimes
+
 def refresh_restricted():
     run('/usr/bin/systemctl','start','wo-cms-license-refresh.service')
     result=run('/usr/bin/systemctl','show','wo-cms-license-refresh.service','-p','Result','-p','ExecMainStatus','--value').decode().splitlines()
     need(len(result)>=2 and result[0]=='success' and result[1]=='0','REFRESH_SERVICE_RESULT')
-    timer=run('/usr/bin/systemctl','show',TIMER.name,'-p','ActiveState','-p','SubState','-p','UnitFileState','-p','NextElapseUSecRealtime').decode()
+    timer=run('/usr/bin/systemctl','show',TIMER.name,'-p','ActiveState','-p','SubState','-p','UnitFileState').decode()
     need('ActiveState=active' in timer and 'UnitFileState=enabled' in timer and 'SubState=waiting' in timer,'REFRESH_TIMER_STATE')
-    need('NextElapseUSecRealtime=' in timer and not timer.strip().endswith('NextElapseUSecRealtime=') and 'NextElapseUSecRealtime=0' not in timer,'REFRESH_TIMER_NEXT')
-    elems=json.loads(run('/usr/sbin/nft','-j','list','set','inet','wo_web_out','av_cms_license_v4'))
-    found=[]
-    for row in elems.get('nftables',[]):
-        payload=row.get('set') or row
-        for item in payload.get('elem') or []:
-            found.append(item)
-    need(found,'REFRESH_SET_EMPTY')
-    return {'service':result,'timer_waiting':True,'set_count':len(found)}
+    # OnBootSec/OnUnitActiveSec are monotonic; NextElapseUSecRealtime is 0/n/a and is not the next fire.
+    raw=run('/usr/bin/systemctl','show',TIMER.name,'-p','NextElapseUSecMonotonic','--value').decode().strip()
+    need(raw.isdigit() and int(raw)>0,'REFRESH_TIMER_NEXT')
+    next_mono=int(raw);now_mono=time.clock_gettime_ns(time.CLOCK_MONOTONIC)//1000
+    remain=next_mono-now_mono
+    need(0<remain<=(60+5)*1_000_000+2_000_000,'REFRESH_TIMER_REMAINING')
+    next_utc=(datetime.datetime.now(datetime.timezone.utc)+datetime.timedelta(microseconds=remain)).replace(microsecond=0).isoformat()
+    lifetimes=license_set_lifetime()
+    return {'service':result,'timer_waiting':True,'next_elapse_usec_monotonic':next_mono,'remain_usec':remain,'next_fire_utc':next_utc,'set_lifetimes':lifetimes}
 
 def runtime_layer(d,point,label):
     # Pause first so diff/archive/readback are contemporaneous; never rebuild a container/image.
@@ -672,7 +753,7 @@ def approved_successor(d):
  assert ep['IPAddress']==r['wan_ip'] and ep['MacAddress']==r['wan_mac'] and ep.get('GwPriority')==1
  assert d['Config']['User'] in ('node','1000','1000:1000')
  assert any(m.get('Name')=='wo-cms-vol' and m['Destination']=='/directus/uploads' and m['RW'] for m in d['Mounts'])
- for family,table,marker in [('inet','wo_web_out','av-cms-egress-deny'),('bridge','av_cms_isolation','av-cms-lateral-deny')]:
+ for family,table,marker in [('inet','wo_web_out','av-cms-egress-deny'),('inet','wo_web_out','av-cms-unknown-mac'),('inet','wo_web_out','av-cms-unknown-ip'),('bridge','av_cms_isolation','av-cms-lateral-deny'),('bridge','av_cms_isolation','av-cms-unknown-l2')]:
   raw=subprocess.check_output(['/usr/sbin/nft','-j','list','table',family,table],timeout=8)
   assert any(x.get('rule',{}).get('comment')==marker for x in json.loads(raw)['nftables'])
  return True
@@ -731,10 +812,7 @@ def preflight_current(s):
 
 def rollback(s):
     mark('rollback.preflight',s)
-    checked(MAIN,MAIN_SHA)
-    for path,key,name in ((FW,'fw_after_sha','firewall.before'),(NATIVE,'native_after_sha','native.before')):
-        need(sha(checked(path)) in (s[key],sha(checked(Path(s['checkpoint'])/name))),'ROLLBACK_EXTERNAL_FILE_DRIFT')
-    if BOOT.exists():need(checked(BOOT)==BOOT_TEXT,'ROLLBACK_BOOT_DRIFT')
+    verify_owned_operation_files(s,'rollback')
     if TIMER.exists():
         need(checked(TIMER)==TIMING,'ROLLBACK_TIMER_DRIFT')
         run('/usr/bin/systemctl','disable','--now',TIMER.name)
@@ -742,11 +820,13 @@ def rollback(s):
     mark('rollback.candidate_stop',s)
     docker('update','--restart=no',d['Id'])
     if d['State']['Running']:docker('stop','--timeout','20',d['Id'])
+    prove_candidate_stopped(d['Id'])
     if inspect(d['Id'])['Name']=='/wo-cms':docker('rename',d['Id'],'wo-cms-reverted-'+s['tag'])
     old=inspect(s['old']['Id'])
     if old['Name']!='/wo-cms':docker('rename',old['Id'],'wo-cms')
     docker('update','--restart='+restart_argument(s['old']['HostConfig']['RestartPolicy']),old['Id'])
     mark('rollback.policy_restore',s)
+    prove_candidate_stopped(d['Id'])
     for path,name in ((FW,'firewall.before'),(NATIVE,'native.before')):
         atomic(path,checked(Path(s['checkpoint'])/name),s['modes'][str(path)])
     run('/usr/sbin/nft','-f',str(FW))
@@ -800,7 +880,8 @@ def apply(resume=False):
         raise
     before_proxy=checked(SOCKET_HELPER,SOCKET_HELPER_SHA);new_proxy=build_proxy(before_proxy)
     before_fw=checked(FW,FW_SHA);before_native=checked(NATIVE,NATIVE_SHA)
-    new_fw=firewall(before_fw.decode(),previous['wan_mac']).encode()
+    wan_peers=wan_identities()
+    new_fw=firewall(before_fw.decode(),previous['wan_mac'],wan_peers).encode()
     new_native=native_patch(before_native.decode()).encode()
     run('/usr/sbin/nft','-c','-f','-',data=new_fw)
     unit_files=unit_preflight()
@@ -818,7 +899,7 @@ def apply(resume=False):
     need(all(v['IPv4Address'].split('/')[0]!=IP for v in wan['Containers'].values()),'RETAINED_IP_OCCUPIED')
     resolved=addresses()
     point=Path(tempfile.mkdtemp(prefix='av-cms-license-v6-'+datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%SZ')+'-',dir=BASE));point.chmod(0o700)
-    s={'format':'AEROVENTA_CMS_EGRESS_V6','phase':'preparing','checkpoint':str(point),'tag':previous['tag'],'old':old,'new_id':d['Id'],'snapshot_image':image['Id'],'snapshot_layers':image['RootFS']['Layers'],'main_sha':MAIN_SHA,'native_after_sha':sha(new_native),'fw_after_sha':sha(new_fw),'helper_sha':sha(Path(__file__).read_bytes()),'socket_helper_sha':sha(new_proxy),'proxy_before':str(point/'proxy.before'),'proxy_mode':stat.S_IMODE(SOCKET_HELPER.stat().st_mode),'boot_sha':sha(BOOT_TEXT),'wan_ip':IP,'wan_mac':previous['wan_mac'],'caps_status':caps,'id_maps':maps,'unit_files':unit_files,'docker_runtime':daemon_before,'docker_version':version,'peers':peer_state,'configuration_started':False,'previous_operation':preserve_receipt({'data':previous,'raw':checked(STATE)}),'modes':{str(p):stat.S_IMODE(p.stat().st_mode) for p in (FW,NATIVE)}}
+    s={'format':'AEROVENTA_CMS_EGRESS_V6','phase':'preparing','checkpoint':str(point),'tag':previous['tag'],'old':old,'new_id':d['Id'],'snapshot_image':image['Id'],'snapshot_layers':image['RootFS']['Layers'],'main_sha':MAIN_SHA,'native_after_sha':sha(new_native),'fw_after_sha':sha(new_fw),'helper_sha':sha(Path(__file__).read_bytes()),'socket_helper_sha':sha(new_proxy),'proxy_before':str(point/'proxy.before'),'proxy_mode':stat.S_IMODE(SOCKET_HELPER.stat().st_mode),'boot_sha':sha(BOOT_TEXT),'wan_ip':IP,'wan_mac':previous['wan_mac'],'wan_peers':wan_peers,'caps_status':caps,'id_maps':maps,'unit_files':unit_files,'docker_runtime':daemon_before,'docker_version':version,'peers':peer_state,'configuration_started':False,'previous_operation':preserve_receipt({'data':previous,'raw':checked(STATE)}),'modes':{str(p):stat.S_IMODE(p.stat().st_mode) for p in (FW,NATIVE)}}
     for name,data in (('firewall.before',before_fw),('native.before',before_native),('main.before',checked(MAIN,MAIN_SHA)),('proxy.before',before_proxy),('proxy.after',new_proxy),('firewall.after',new_fw),('native.after',new_native),('maintenance.py',Path(__file__).read_bytes()),('container.before.json',json.dumps(old).encode()),('candidate.before.json',json.dumps(d).encode())):atomic(point/name,data)
     record(s)
     try:
@@ -834,8 +915,7 @@ def apply(resume=False):
         run('/usr/bin/systemctl','daemon-reload');verify_units(s)
         mark('install.cms_isolation',s);atomic(FW,new_fw,s['modes'][str(FW)]);run('/usr/sbin/nft','-f',str(FW))
         run('/usr/sbin/nft','-f','-',data=('add element inet wo_web_out av_cms_license_v4 { '+', '.join(x+' timeout 5m' for x in resolved)+' }\n').encode())
-        for family,table,marker in [('inet','wo_web_out','av-cms-egress-deny'),('bridge','av_cms_isolation','av-cms-lateral-deny')]:
-            j=json.loads(run('/usr/sbin/nft','-j','list','table',family,table))['nftables'];need(any(x.get('rule',{}).get('comment')==marker for x in j),'PRESTART_KERNEL_GUARD')
+        prove_kernel_policy(s['wan_mac'],wan_peers)
         atomic(NATIVE,new_native,s['modes'][str(NATIVE)]);atomic(SOCKET_HELPER,new_proxy,s['proxy_mode'])
         atomic(HELPER,Path(__file__).read_bytes());atomic(SVC,SERVICE,0o644);atomic(TIMER,TIMING,0o644)
         mark('switch.restart_policy',s);docker('update','--restart='+restart_argument(old['HostConfig']['RestartPolicy']),d['Id'])
@@ -847,8 +927,7 @@ def apply(resume=False):
         started=inspect(d['Id']);need(started['State']['Running'] and set(started['NetworkSettings']['Networks'])=={NET,WAN},'CANDIDATE_START_NETWORKS')
         runtime_wan_endpoint(started['NetworkSettings']['Networks'][WAN],s['wan_mac'])
         need(peers()==peer_state,'POSTSTART_PEER_DRIFT')
-        for family,table,marker in [('inet','wo_web_out','av-cms-egress-deny'),('bridge','av_cms_isolation','av-cms-lateral-deny')]:
-            j=json.loads(run('/usr/sbin/nft','-j','list','table',family,table))['nftables'];need(any(x.get('rule',{}).get('comment')==marker for x in j),'POSTSTART_KERNEL_GUARD')
+        prove_kernel_policy(s['wan_mac'],wan_peers)
         backend_ping(d['Id'])
         s['proxy_candidate_profile']=profile(inspect('wo-cms'));s['profile_hash']=s['proxy_candidate_profile'];s['phase']='handover';mark('switch.private_namespace',s)
         reset_cms_proxy(s);wait_ping();prove_proxy_namespace(inspect('wo-cms'))
