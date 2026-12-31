@@ -1,5 +1,5 @@
 """Offline root-operation regression checks; never contacts a VPS or a license service."""
-import copy, importlib.util, io, json, shutil, subprocess, sys, tarfile, tempfile
+import copy, importlib.util, io, json, os, shutil, subprocess, sys, tarfile, tempfile
 from pathlib import Path
 from unittest.mock import patch
 P=Path(__file__).resolve().parents[1]/'scripts/admin/pr12-cms-license-egress.py'
@@ -62,17 +62,64 @@ cycle=copy.deepcopy(rows);cycle[1]['text']=cycle[1]['text'].replace('Before=dock
 try:m.validate_units(cycle);raise AssertionError('Systemd cycle accepted')
 except RuntimeError:pass
 print('SYSTEMD_GRAPH_PASS acyclic dependency accepted; deliberate cycle rejected; no service started')
+# Replay EXACT owner-provided stdout. A warning is not part of an image ID.
+reported='sha256:e18c5f99532a27c56e51d7e22d4861079cfb039e511ad5973da69b8ff9ee4b1f'
+reported_stdout='Flag --pause has been deprecated, and enabled by default. Use --no-pause to disable pausing during commit.\n'+reported+'\n'
+assert m.extracted_image_id(reported_stdout)==reported
+for invalid in ('',reported+'\nsha256:'+'f'*64, 'prefix '+reported):
+    try:m.extracted_image_id(invalid);raise AssertionError('Ambiguous or malformed image ID accepted')
+    except RuntimeError:pass
+base_id='sha256:'+'1'*64;fresh_id='sha256:'+'2'*64
+base_image={'Id':base_id,'RootFS':{'Type':'layers','Layers':['base']},'Config':{'User':'node'}}
+fresh_image={'Id':fresh_id,'RootFS':{'Type':'layers','Layers':['base','actual-full-diff']},'Config':{'User':'node'}}
+previous_image=copy.deepcopy(fresh_image);previous_image['Id']=reported
+for scenario in ('matching','missing','different-layer'):
+    prior=copy.deepcopy(previous_image)
+    if scenario=='missing':prior=None
+    if scenario=='different-layer':prior['RootFS']['Layers'][-1]='old-full-diff'
+    def fake_image(image,optional=False):return {base_id:base_image,fresh_id:fresh_image,reported:prior}[image]
+    op={'old':{'Id':'actual','Image':base_id}}
+    with patch.object(m,'record'),patch.object(m,'docker',return_value=(fresh_id+'\n').encode()) as dc,patch.object(m,'image_info',side_effect=fake_image):
+        m.snapshot_current(op,{'snapshot_image':reported_stdout})
+        assert dc.call_args.args[0]=='commit' and not any('--pause' in a for a in dc.call_args.args)
+        assert op['snapshot_reused']==(scenario=='matching')
+        assert op['snapshot_image']==(reported if scenario=='matching' else fresh_id)
+        assert op['fresh_snapshot_image']==fresh_id
+# Preserve the old receipt byte-for-byte; never unlink global state to continue.
+with tempfile.TemporaryDirectory() as td:
+    base=Path(td);point=base/'previous';point.mkdir(mode=0o700)
+    for name,data in [('maintenance.py',b'previous helper'),('main.before',b'm'),('native.before',b'n'),('firewall.before',b'f')]:
+        (point/name).write_bytes(data)
+    receipt={'format':'AEROVENTA_CMS_EGRESS_V2','phase':'rolled_back','checkpoint':str(point),'helper_sha':m.sha(b'previous helper'),'snapshot_image':reported_stdout}
+    state=base/'current.json';raw=(json.dumps(receipt)+'\n').encode();state.write_bytes(raw)
+    def check_local(path,digest=None):
+        b=path.read_bytes();m.need(digest is None or m.sha(b)==digest,'SHA');return b
+    original_lstat=Path.lstat
+    def owned_lstat(path):
+        st=original_lstat(path)
+        if path==point:
+            values=list(st);values[4]=0;return os.stat_result(values)
+        return st
+    with patch.object(Path,'lstat',owned_lstat),patch.multiple(m,BASE=base,STATE=state,MAIN_SHA=m.sha(b'm'),NATIVE_SHA=m.sha(b'n'),FW_SHA=m.sha(b'f')),patch.object(m,'checked',side_effect=check_local):
+        previous=m.previous_operation(True);history=m.preserve_receipt(previous)
+        assert state.read_bytes()==raw and Path(history['path']).read_bytes()==raw
+        state.write_text(json.dumps({'phase':'preparing','previous_operation':history}))
+        assert Path(history['path']).read_bytes()==raw
+        try:m.previous_operation(True);raise AssertionError('Active transaction resumed')
+        except RuntimeError:pass
+assert m.restart_argument({'Name':'on-failure','MaximumRetryCount':3})=='on-failure:3'
+print('RESUME_AND_COMMIT_PASS exact real stdout parsed; missing/stale snapshots not reused; full diff matched; history immutable; active transaction refused')
 # Rollback an accepted operation and refuse to overwrite third-party drift.
 with tempfile.TemporaryDirectory() as td:
     d=Path(td);point=d/'point';point.mkdir()
     m.MAIN=d/'main';m.MAIN.write_bytes(b'main');m.MAIN_SHA=m.sha(b'main')
     m.FW=d/'firewall';m.NATIVE=d/'native';m.STATE=d/'state'
-    m.SVC=d/'service';m.TIMER=d/'timer';m.BOOT=d/'boot-dropin'
+    m.SVC=d/'service';m.TIMER=d/'timer';m.BOOT=d/'boot-dropin';m.HELPER=d/'helper'
     m.BOOT.write_bytes(m.BOOT_TEXT)
     m.SVC.write_bytes(m.SERVICE);m.TIMER.write_bytes(m.TIMING)
     (point/'firewall.before').write_bytes(b'old firewall');(point/'native.before').write_bytes(b'old native')
     m.FW.write_bytes(b'new firewall');m.NATIVE.write_bytes(b'new native')
-    old_c={'Id':'old','Image':'same-image','Name':'/wo-cms-before','State':{'Running':False},'HostConfig':{'RestartPolicy':{'Name':'unless-stopped'}}}
+    old_c=copy.deepcopy(fixture);old_c.update(Id='old',Image='same-image',Name='/wo-cms-before',State={'Running':False})
     new_c={'Id':'new','Image':'preserved-image','Name':'/wo-cms','State':{'Running':True}}
     cs={'old':old_c,'new':new_c};calls=[]
     def fake_inspect(key):return cs[key]
@@ -95,5 +142,6 @@ with tempfile.TemporaryDirectory() as td:
         assert m.FW.read_bytes()==b'old firewall' and m.NATIVE.read_bytes()==b'old native'
         assert old_c['Name']=='/wo-cms' and old_c['State']['Running'] and not new_c['State']['Running']
         assert json.loads(m.STATE.read_text())['phase']=='rolled_back'
+        assert (point/'receipt.rolled_back.json').read_bytes()==m.STATE.read_bytes()
         assert not m.SVC.exists() and not m.TIMER.exists() and not m.BOOT.exists()
 print('CMS_EGRESS_SOURCE_PASS exact capabilities, preserved writable files, systemd cycle refusal, snapshot rollback, scoped guard, early L3 deny, all-ethernet L2 isolation, expiring destinations, exact rollback and drift refusal; Docker/root mocked, NOT production acceptance')
