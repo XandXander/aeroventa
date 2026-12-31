@@ -66,7 +66,7 @@
     "tested_css_sha256": "8b80f197152f0e620e963647291b73abca833e6cd565e289892e7ce14c98c5e7"
   },
   "acceptance": "OPEN",
-  "next_action": "Execute single pinned V4 retained-only resume; actual ownership/byte proof and ready readback; Owner OIG activation; exact9 READ once; real private Astro preview; separately approved release/readback/rollback",
+  "next_action": "Obtain only primary root journal traceback; full failed rollback/proxy/current-layer audit before single protected root continuation; then mandatory Owner OIG, nine READ, preview/release/rollback",
   "last_updated_msk_date": "2026-12-31",
   "latest_source_before_this_checkpoint": "3ec7157921a0000428656850f571a3c7834de14c",
   "installed_patches": [
@@ -98,20 +98,13 @@
     "approved_plan_commit": "3ec7157921a0000428656850f571a3c7834de14c"
   },
   "current_gate": {
-    "type": "OWNER_RETAINED_CANDIDATE_V4_CONTINUATION_OUTPUT",
-    "source": {
-      "repository": "XandXander/aeroventa",
-      "branch": "aeroventa/hiend-seo-owner-recovery-2026-10-13",
-      "commit": "9e92995c5a716d5c1be1582b27a8e7c970317743",
-      "path": "scripts/admin/pr12-cms-license-egress.py",
-      "sha256": "66cf6b212536cfbd3da3bca33f980ab17cd224ce4b29e7395639ca931d417a5a",
-      "immutable_readback_exact": true
-    },
-    "metadata_preflight_required_before_changes": true,
-    "ci_run": 53007815872,
-    "new_configuration_installed": false,
-    "license_activated": false,
-    "reader_restored": false
+    "type": "ROOT_ONLY_PRIMARY_PROXY_TRACEBACK_REQUIRED",
+    "scope": "wo-directus.service 2026-12-31 17:33:26–31 UTC",
+    "runner_journal_exit": 1,
+    "runner_journal_error": "insufficient permissions; no journal files opened",
+    "source_obtained": true,
+    "no_privilege_expansion": true,
+    "no_new_installer_prepared": true
   },
   "cms_route_maintenance": {
     "status": "OWNER_APPLIED_PENDING_AUTHENTICATED_HTTP_ACCEPTANCE",
@@ -141,8 +134,8 @@
     "reason": "Directus missing-item GET returns403; use exact filtered collection GET200/empty instead"
   },
   "continue_from": {
-    "gate": "OWNER_RETAINED_CANDIDATE_V4_CONTINUATION_OUTPUT",
-    "next": "Execute single pinned V4 retained-only resume; actual ownership/byte proof and ready readback; Owner OIG activation; exact9 READ once; real private Astro preview; separately approved release/readback/rollback",
+    "gate": "ROOT_ONLY_PRIMARY_PROXY_TRACEBACK_REQUIRED",
+    "next": "Obtain only primary root journal traceback; full failed rollback/proxy/current-layer audit before single protected root continuation; then mandatory Owner OIG, nine READ, preview/release/rollback",
     "root_cleanup": "ONLY_AFTER_EDITOR_ACCEPTANCE_AND_PURPOSE_VERIFICATION"
   },
   "reader_recovery_latest": {
@@ -162,7 +155,7 @@
     "new_secret_generated": false
   },
   "license_egress": {
-    "status": "RETAINED_CANDIDATE_CONTINUATION_PREPARED_RUNTIME_PENDING",
+    "status": "V4_FAILED_PARTIAL_ROLLBACK_PRIMARY_JOURNAL_REQUIRED",
     "source": {
       "repository": "XandXander/aeroventa",
       "branch": "aeroventa/hiend-seo-owner-recovery-2026-10-13",
@@ -216,6 +209,33 @@
       "rolled_back_added_units_absent": true
     },
     "new_source_installed": false,
-    "license_key_read": false
+    "license_key_read": false,
+    "latest_actual": {
+      "receipt_phase": "failed",
+      "receipt_sha256": "68f544e1e5ee44af7c6bc6166b51f597c2b521613685334d2cd70d626f87193e",
+      "checkpoint": "/srv/recovery/evidence/av-cms-license-20261231T173306Z-l98mdqw7",
+      "original_running": true,
+      "candidate_reverted_exited": true,
+      "candidate_has_started": true,
+      "native_and_firewall_before_restored": true,
+      "private_socket": "failed service-start-limit-hit",
+      "private_service": "failed exit-code1",
+      "rollback_tail_complete": false,
+      "retained_runtime_layers": "Must preserve/verify; never-started V4 resume invalid"
+    },
+    "exact_proxy": {
+      "path": "/usr/local/sbin/wo-directus",
+      "sha256": "98ea194aaaa3a1735031318a742afbadfd482ff508184761460aabf1520ec11a",
+      "mode": "0644",
+      "retrieved_by": "authorized nonroot runner UID997",
+      "run": 53011521724,
+      "job": 164142278118,
+      "source": "docs/recovery/BUILD4_DIRECTUS_PROXY_ACTUAL_20261231.txt",
+      "source_commit": "5e3e68fce9f58d76cb257815e83af6b9056b4f7e",
+      "incompatible_conditions": [
+        "literal Config.Image directus/directus:12.1.1",
+        "only wo-recovery network"
+      ]
+    }
   }
 }
