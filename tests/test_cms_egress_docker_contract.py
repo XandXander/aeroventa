@@ -55,4 +55,4 @@ finally:
     for cid in reversed(containers):m.docker('rm',cid)
     for network in reversed(networks):m.docker('network','rm',network)
     for volume in reversed(volumes):m.docker('volume','rm',volume)
-    for image in dict.fromkeys(reversed(images)):m.docker('image','rm',image)
+    for image in dict.fromkeys(reversed(images)):m.docker('image','rm','--no-prune',image)
