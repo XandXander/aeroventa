@@ -1,0 +1,21 @@
+import os,sys,stat,socket,subprocess,json
+assert sys.flags.isolated and __debug__ and socket.gethostname().split('.')[0]=='yaygbkjqsl'
+assert int(os.environ['LISTEN_PID'])==os.getpid() and os.environ['LISTEN_FDS']=='1'
+assert socket.fromfd(3,socket.AF_UNIX,socket.SOCK_STREAM).getsockname()=='/run/wo-directus.sock'
+def app():
+ d=json.loads(subprocess.check_output(['/usr/bin/docker','inspect','--type','container','wo-cms'],timeout=8,env={'PATH':'/usr/bin:/bin','DOCKER_HOST':'unix:///run/docker.sock'}))[0]
+ assert d['State']['Running'] and not d['HostConfig']['Privileged'] and d['Config']['Labels']['com.work-online.recovery']=='1'
+ assert d['Config']['Image']=='directus/directus:12.1.1' and 'DB_DATABASE=av_dec16' in d['Config']['Env']
+ assert set(d['NetworkSettings']['Networks'])=={'wo-recovery'} and not d['HostConfig']['PortBindings']
+ assert {m['Destination'] for m in d['Mounts']}=={'/directus/uploads'}
+ return d['Id'],int(d['State']['Pid'])
+id,pid=app()
+assert pid>1
+fd=os.open('/proc/%s/ns/net'%pid,os.O_RDONLY)
+assert os.fstat(fd).st_ino!=os.stat('/proc/1/ns/net').st_ino and app()==(id,pid)
+os.setns(fd,0x40000000)
+assert os.stat('/proc/self/ns/net').st_ino==os.fstat(fd).st_ino
+os.close(fd)
+os.setgroups([]);os.setgid(65534);os.setuid(65534)
+p='/usr/lib/systemd/systemd-socket-proxyd'
+os.execv(p,[p,'--exit-idle-time=10s','127.0.0.1:8055'])
