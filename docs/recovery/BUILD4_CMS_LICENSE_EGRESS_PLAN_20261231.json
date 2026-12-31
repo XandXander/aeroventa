@@ -1,6 +1,6 @@
 {
-  "format": "AEROVENTA_BUILD4_CMS_LICENSE_EGRESS_PLAN_V2",
-  "status": "CORRECTED_SOURCE_VALIDATED_OWNER_ROOT_EXECUTION_PENDING",
+  "format": "AEROVENTA_BUILD4_CMS_LICENSE_EGRESS_PLAN_V3",
+  "status": "CLI_API_COMPATIBILITY_VALIDATED_GUARDED_RESUME_PENDING",
   "owner_scope": "Permanent egress only for existing wo-cms to mandatory Directus12.1.1 licensing/telemetry; correct PUBLIC_URL; no key in command; preserve other services and fail-closed isolation",
   "verified_inputs": [
     {
@@ -24,16 +24,38 @@
   "source": {
     "repository": "XandXander/aeroventa",
     "branch": "aeroventa/hiend-seo-owner-recovery-2026-10-13",
-    "commit": "8588ed0261ac4aa8872500c4b7b28c216021e7b3",
+    "commit": "8b0d5a8484cc528514470e6e84168463e94958c9",
     "path": "scripts/admin/pr12-cms-license-egress.py",
-    "sha256": "0cdc3f383402b74f95cf328bc862698003e6fb31cd8e463d8294cccbdd26e9d7",
+    "sha256": "4afdf931995373472fdb3d5d5bfbee6765575ad6ef31a6144824b79c62e218ae",
     "immutable_readback_exact": true
   },
   "proof": {
-    "ci_run": 52973113745,
-    "result": "ALL_VALIDATION_STEPS_SUCCESS",
-    "scope": "Exact capability preservation, generated-file SHA+metadata and tamper refusal, actual systemd-analyze acyclic/cyclic graph checks without starting units, mocked snapshot rollback and external drift refusal, actual Linux nft --check; NOT live acceptance",
-    "production_acceptance": false
+    "ci_run": 52975509120,
+    "job_id": 164021654389,
+    "result": "PASS",
+    "real_engine": {
+      "Version": "29.4.2",
+      "ApiVersion": "1.54",
+      "MinAPIVersion": "1.40"
+    },
+    "scope": [
+      "REAL Docker CLI default-paused commit and image inspect",
+      "REAL Engine API containers/create with both endpoints, copied actual HostConfig, retained capabilities/security and volume",
+      "REAL stopped-container docker cp tar uid/gid/mode/SHA",
+      "REAL full RootFS+Config matching and reusing prior image",
+      "Exact Owner warning+ID replay; missing/stale image handling; immutable previous receipt and active-operation refusal",
+      "Real systemd-analyze ordering-graph valid/cycle tests without service start",
+      "Rollback/drift regression with Docker mocked",
+      "Real Linux nft --check"
+    ],
+    "no_container_process_started": true,
+    "no_registry_pull": true,
+    "no_vps_change": true,
+    "production_acceptance": false,
+    "prior_ci": {
+      "run": 52975346241,
+      "outcome": "Real compatibility step passed; CI fixture cleanup failed because Docker implicitly pruned a parent image. Fixed test-only cleanup with --no-prune; final run green."
+    }
   },
   "design": {
     "existing_mechanisms": [
@@ -74,7 +96,7 @@
         "1.1.1.1"
       ]
     },
-    "container": "Locally docker commit --pause the entire existing writable layer, verify original RootFS prefix, create actual stopped replacement from immutable snapshot image with same existing uploads volume and profile; verify changed regular-file SHA/size/mode/uid/gid before switch; refuse stale PM2 pids/sockets rather than delete; keep original container and original image unchanged for rollback. No image push.",
+    "container": "Standard docker commit --message, no deprecated --pause; extract exactly one standalone sha256 ID then image inspect must return same Id and original RootFS prefix plus writable layer. Create a fresh paused snapshot of actual current layer; reuse reported prior image ONLY when exact image inspect finds it AND complete RootFS and Config equal the new current snapshot. Otherwise use inspected fresh snapshot. Keep all snapshot images and old container, same uploads volume; verify changed files and original profile before switch.",
     "guard": "Keep original expected WAN members; add only exact CMS identity/profile after accepted root-owned receipt, fixed endpoint and kernel/file guards; do not edit historical initial-install guard in WO_DEPLOY.py",
     "persistence": "Stage REAL loaded docker/firewall unit fragments and effective drop-ins plus only proposed docker.service.d/80-wo-cms-firewall.conf; systemd-analyze verify must pass before config mutation. Drop-in Requires=wo-recovery-network.service + After=wo-recovery-network.service; existing firewall Before Docker preserved. daemon-reload ONLY; Docker PID and activation timestamp must stay unchanged; no Docker restart or reboot. An inactive completed oneshot is not incorrectly treated as failure.",
     "added_files": [
@@ -83,17 +105,18 @@
       "/etc/systemd/system/wo-cms-license-refresh.timer",
       "/srv/recovery/evidence/wo-cms-license-egress.json",
       "/etc/systemd/system/docker.service.d/80-wo-cms-firewall.conf"
-    ]
+    ],
+    "history": "Explicit resume mode accepts only root-owned rolled_back V2/V3 receipt with trusted checkpoint/helper/backup hashes and unchanged original CMS ID/profile. Preserve raw previous receipt byte-for-byte as previous checkpoint/receipt.rolled_back.json with SHA pointer from successor transaction. No STATE unlink, no checkpoint deletion, no retry of preparing/accepted operation."
   },
   "root_execution": {
-    "method": "Existing Owner root Moba session; HTTPS immutable source + local SHA check + python3 -I -B apply",
-    "prewrite": "Exact supplied source and live SHA guards; actual writable layer inventory/caps/bounds, networks/peers/IPAM/endpoint availability, env/profile, Engine payload, REAL systemd dependency graph and nft syntax before system config write. Root-only backup, exact native/nft/config/drop-in diff and rollback command. Snapshot created locally and file-verified in stopped actual replacement before CMS switch.",
+    "method": "Existing Owner Moba root: immutable HTTPS source + SHA check + python3 -I -B helper resume",
+    "prewrite": "Exact supplied source and live SHA guards; actual writable layer inventory/caps/bounds, networks/peers/IPAM/endpoint availability, env/profile, Engine payload, REAL systemd dependency graph and nft syntax before system config write. Root-only backup, exact native/nft/config/drop-in diff and rollback command. Snapshot created locally and file-verified in stopped actual replacement before CMS switch. Also query real daemon version/API (>=1.48 for GwPriority) and validate JSON response shapes; dynamic actual API version, no guessed installed version.",
     "success": "CMS_LICENSE_EGRESS_READY_OWNER_ACTIVATION_PENDING",
     "checks_after": "Snapshot identity/lineage, same mounts/cap config and capability status; Docker daemon unchanged; exact CMS profile/IP/MAC and dependency readback; four existing WAN peers same IDs/StartedAt/config; private Unix ping; required-host TLS and negative unrelated/host/WAN-peer egress."
   },
   "rollback": {
     "command": "Printed exact checkpoint maintenance.py rollback; helper SHA checked; external file drift refused",
-    "scope": "Stop only replacement CMS and disable its restart; restore retained original container/name/restart policy and original native/nft bytes/modes; remove only exact operation-owned refresh units AND dependency drop-in, daemon-reload without Docker restart. Preserve snapshot/checkpoint/original image and uploads volume; refuse unrelated file drift.",
+    "scope": "Stop only replacement CMS and disable its restart; restore retained original container/name/restart policy and original native/nft bytes/modes; remove only exact operation-owned refresh units AND dependency drop-in, daemon-reload without Docker restart. Preserve snapshot/checkpoint/original image and uploads volume; refuse unrelated file drift. Failure before configuration_started now preserves its receipt and verifies unchanged original profile/private ping/peers without rewriting or reloading firewall. Preserve exact restart policy retry count; docker stop uses --timeout. Full rollback removes only its own helper after disabling refresh.",
     "no_unrelated_deletion": true
   },
   "still_open": [
@@ -116,5 +139,72 @@
       "Firewall Before Docker exists but Requires dependency absent"
     ]
   },
-  "owner_latest_authorization": "Fix all three confirmed obstacles together; preserve writable layer/capabilities/isolation, add fail-closed native firewall dependency only after real-unit cycle check, exact backup+rollback, check remaining conditions before mutation; no repeated diagnostics or source request."
+  "owner_latest_authorization": "Fix all three confirmed obstacles together; preserve writable layer/capabilities/isolation, add fail-closed native firewall dependency only after real-unit cycle check, exact backup+rollback, check remaining conditions before mutation; no repeated diagnostics or source request.",
+  "superseded_v2": {
+    "source": {
+      "repository": "XandXander/aeroventa",
+      "branch": "aeroventa/hiend-seo-owner-recovery-2026-10-13",
+      "commit": "8588ed0261ac4aa8872500c4b7b28c216021e7b3",
+      "path": "scripts/admin/pr12-cms-license-egress.py",
+      "sha256": "0cdc3f383402b74f95cf328bc862698003e6fb31cd8e463d8294cccbdd26e9d7",
+      "immutable_readback_exact": true
+    },
+    "actual_checkpoint": "/srv/recovery/evidence/av-cms-license-20261231T133134Z-vtyn9iif",
+    "receipt": "/srv/recovery/evidence/wo-cms-license-egress.json",
+    "phase": "rolled_back",
+    "failure": "SNAPSHOT_IMAGE_ID: deprecated --pause warning shared stdout with a valid image digest",
+    "reported_snapshot": "sha256:e18c5f99532a27c56e51d7e22d4861079cfb039e511ad5973da69b8ff9ee4b1f",
+    "snapshot_existence_verified": false,
+    "actual_rollback": "Original CMS095c3f4bc4dc retained/running; old helper reapplied original native/nft bytes and reloaded units. Failure occurred before installing proposed BOOT/nft/native configuration; no replacement created.",
+    "do_not_repeat_old_command": true
+  },
+  "preliminary_audit": [
+    {
+      "stage": "Continuation and replay",
+      "basis": "Actual Owner phase rolled_back; existing receipt/checkpoint conventions",
+      "result": "Explicit resume, raw archival with SHA+lineage, exact original identity/profile; active/accepted state refused"
+    },
+    {
+      "stage": "CLI formats",
+      "basis": "Exact Owner stdout; Docker v29 deprecation and current CLI docs; real CI Docker29.4.2",
+      "result": "No --pause or --time; extract one standalone digest; image inspect validates exact Id; ordinary JSON output for version/inspect"
+    },
+    {
+      "stage": "Snapshot state",
+      "basis": "Docker RootFS layers/content identifiers; actual prior commit output",
+      "result": "Do not assume image exists from first5 image ls. Current complete diff+Config comparison through fresh paused snapshot; missing/stale prior image not reused"
+    },
+    {
+      "stage": "API and profile compatibility",
+      "basis": "Engine API schemas and REAL API1.54 creation in CI",
+      "result": "Two endpoint payload accepted; full HostConfig/cap/security/env comparison, same volume and tar metadata verified; actual VPS API checked before changes"
+    },
+    {
+      "stage": "Existing guards",
+      "basis": "Owner V2 reached BACKUP_VERIFIED after all live preflights; exact supplied main/native hashes and current nft file",
+      "result": "No guard weakening/new source request; retain exact SHA/cap/IPAM/payload/private-socket/unit-graph/nft guards as mutation preconditions"
+    },
+    {
+      "stage": "Ordered install",
+      "basis": "Existing Docker/nft/systemd mechanisms and accepted four-peer scope",
+      "result": "Dependency/drop-in verified without daemon restart; L2+L3 installed before WAN endpoint; stage stopped actual replacement, verify files/mounts/caps before original stop/rename"
+    },
+    {
+      "stage": "Switch and rollback",
+      "basis": "Retained original CMS/volume; actual V2 rollback output; narrowed V3 source review",
+      "result": "Only CMS switched; original kept, retry-count-preserving restart restoration; verify old full profile/private ping/peers after rollback; pre-config failure leaves firewall alone; VPS post-switch rollback not yet proven"
+    },
+    {
+      "stage": "Licensing and product acceptance",
+      "basis": "Exact Directus12.1.1 source and issued Owner OIG; accepted9 READ plan",
+      "result": "Owner activation after ready readback, no key in command. Then one exact reader operation; real preview and separately approved release/readback/rollback remain OPEN"
+    }
+  ],
+  "official_sources": [
+    "https://docs.docker.com/engine/release-notes/29/",
+    "https://docs.docker.com/engine/deprecated/#--pause-option-on-docker-commit",
+    "https://docs.docker.com/engine/deprecated/#--time-option-on-docker-stop-and-docker-restart",
+    "https://docs.docker.com/reference/api/engine/version/v1.52/",
+    "https://www.freedesktop.org/software/systemd/man/latest/systemd.unit.html"
+  ]
 }
