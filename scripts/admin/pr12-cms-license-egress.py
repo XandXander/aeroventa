@@ -1,7 +1,7 @@
 #!/usr/bin/python3
 """Owner-run CMS-only egress. Existing Docker/nft/systemd; never reads a license key."""
 import ast, copy, datetime, difflib, fcntl, hashlib, http.client, ipaddress
-import json, os, re, shlex, socket, stat, subprocess, sys, tempfile, time
+import io, json, os, re, shlex, socket, stat, subprocess, sys, tarfile, tempfile, time
 from pathlib import Path
 MAIN=Path('/root/WO_DEPLOY.py'); NATIVE=Path('/root/WO_DEPLOY_NATIVE.py')
 FW=Path('/etc/wo-recovery-v2/web-out.nft'); BASE=Path('/srv/recovery/evidence')
@@ -9,6 +9,10 @@ STATE=BASE/'wo-cms-license-egress.json'
 HELPER=Path('/usr/local/sbin/wo-cms-license-egress')
 SVC=Path('/etc/systemd/system/wo-cms-license-refresh.service')
 TIMER=Path('/etc/systemd/system/wo-cms-license-refresh.timer')
+BOOT=Path('/etc/systemd/system/docker.service.d/80-wo-cms-firewall.conf')
+BOOT_TEXT=b'[Unit]\nRequires=wo-recovery-network.service\nAfter=wo-recovery-network.service\n'
+CAPS={'CHOWN','DAC_OVERRIDE','FOWNER','FSETID','KILL','NET_BIND_SERVICE','SETGID','SETPCAP','SETUID'}
+CAP_MASK=sum(1<<n for n in (0,1,3,4,5,6,7,8,10))
 MAIN_SHA='c0cf3829f8103c769199bd7aa455f94e135bc9adb3554428b03a4df8c22e52b0'
 NATIVE_SHA='6d10ed83220839d20bf2375790618abdd38abf64c37530587aad39bf12362679'
 FW_SHA='48169fe036b377471e92c50b9101ebac1d6e1cb943d29e178f5e32217d4b3d45'
@@ -42,8 +46,8 @@ WantedBy=timers.target
 def need(x,m):
     if not x: raise RuntimeError(m)
 def sha(b): return hashlib.sha256(b).hexdigest()
-def run(*a,data=None,timeout=25):
-    p=subprocess.run(a,input=data,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=timeout)
+def run(*a,data=None,timeout=25,env=None):
+    p=subprocess.run(a,input=data,stdout=subprocess.PIPE,stderr=subprocess.PIPE,timeout=timeout,env=env)
     need(p.returncode==0,'COMMAND_FAILED '+Path(a[0]).name)
     return p.stdout
 def docker(*a,**kw):return run('/usr/bin/docker','--host','unix:///run/docker.sock',*a,**kw)
@@ -76,6 +80,10 @@ def native_patch(old):
   cm=json.loads(cms_receipt.read_bytes());cd=inspect('wo-cms')
   need(cm['phase']=='accepted' and cd['Id']==cm['new_id'] and cd['State']['Running'] and profile_hash(cd)==cm['profile_hash'],'CMS_PROFILE')
   need(set(cd['NetworkSettings']['Networks'])=={NET,'wo-web-out'} and not cd['HostConfig']['Privileged'] and not cd['HostConfig']['PortBindings'],'CMS_NETWORK_SCOPE')
+  need(cd['Image']==cm['snapshot_image'],'CMS_PRESERVED_LAYER_IMAGE')
+  bp=Path('/etc/systemd/system/docker.service.d/80-wo-cms-firewall.conf')
+  need(bp.is_file() and dg(bp.read_bytes())==cm['boot_sha'],'CMS_BOOT_DEPENDENCY')
+  need('wo-recovery-network.service' in run('/usr/bin/systemctl','show','docker.service','-p','Requires','--value').decode().split(),'CMS_BOOT_REQUIREMENT')
   ce=cd['NetworkSettings']['Networks']['wo-web-out']
   need(ce['IPAddress']==cm['wan_ip'] and ce['MacAddress']==cm['wan_mac'] and ce.get('GwPriority')==1,'CMS_ENDPOINT')
   need(dg(Path('/etc/wo-recovery-v2/web-out.nft').read_bytes())==cm['fw_after_sha'],'CMS_EGRESS_POLICY')
@@ -145,24 +153,102 @@ def create(name,c):
         h.request('POST','/v'+ver+'/containers/create?name='+name,json.dumps(c).encode(),{'Content-Type':'application/json'})
         r=h.getresponse();b=r.read();need(r.status==201,'CMS_CREATE_REJECTED');return json.loads(b)['Id']
     finally:h.close()
-def payload(old,mac,tag):
-    c=copy.deepcopy(old['Config']);h=copy.deepcopy(old['HostConfig']);c['Image']=old['Image']
+def payload(old,mac,tag,image=None):
+    c=copy.deepcopy(old['Config']);h=copy.deepcopy(old['HostConfig']);c['Image']=image or old['Image']
     env=dict(x.split('=',1) for x in c['Env']);need(len(env)==len(c['Env']),'DUPLICATE_ENV')
     env.update(PUBLIC_URL='https://cms.aeroventa.ru',TELEMETRY='true')
     c['Env']=[k+'='+v for k,v in env.items()]
     c['Labels']=dict(c.get('Labels') or {});c['Labels']['com.aeroventa.cms-license']=tag
-    h['Dns']=['8.8.8.8','1.1.1.1'];h['CapDrop']=sorted(set((h.get('CapDrop') or [])+['NET_RAW','NET_ADMIN']))
+    h['Dns']=['8.8.8.8','1.1.1.1'] # Preserve CapAdd/CapDrop/SecurityOpt byte-for-value.
     h['Binds']=list(h.get('Binds') or [])
     covered={x.split(':')[1] for x in h['Binds']}|{x['Target'] for x in h.get('Mounts') or []}
     for m in old['Mounts']:
         if m['Destination'] not in covered and m['Type']!='tmpfs':
             need(m['Type']=='volume','UNREPRODUCIBLE_BIND')
-            h['Binds'].append(m['Name']+':'+m['Destination']+(':rw' if m['RW'] else ':ro'))
+            mode=[x for x in m.get('Mode','').split(',') if x and x not in ('rw','ro')]
+            mode.insert(0,'rw' if m['RW'] else 'ro')
+            h['Binds'].append(m['Name']+':'+m['Destination']+':'+','.join(mode))
     ep=old['NetworkSettings']['Networks'][NET]
     need(not ep.get('IPAMConfig'),'UNEXPECTED_PRIVATE_IPAM')
     aliases=[a for a in (ep.get('Aliases') or []) if a not in (old['Id'],old['Id'][:12])]
     c['HostConfig']=h;c['NetworkingConfig']={'EndpointsConfig':{NET:{'Aliases':list(dict.fromkeys(['wo-cms']+aliases))},WAN:{'GwPriority':1,'IPAMConfig':{'IPv4Address':IP},'MacAddress':mac}}}
     return c
+
+def read_caps(container):
+    js="const fs=require('fs'),s=fs.readFileSync('/proc/1/status','utf8'),o={};for(const k of ['CapBnd','CapEff','CapPrm','CapAmb','NoNewPrivs','Seccomp']){const r=s.match(new RegExp('^'+k+':\\\\s+(.*)$','m'));if(!r)process.exit(1);o[k]=r[1].trim()}console.log(JSON.stringify(o))"
+    return json.loads(docker('exec',container,'node','-e',js))
+
+def layer_inventory(old):
+    changes=[]
+    for row in docker('diff',old['Id']).decode().splitlines():
+        kind,_,path=row.partition(' ')
+        parents=('/directus','/directus/node_modules','/home','/home/node')
+        roots=('/directus/node_modules/.cache','/directus/node_modules/.directus','/home/node/.pm2','/tmp')
+        need(kind in ('A','C') and (kind=='C' and path in parents or any(path==r or path.startswith(r+'/') for r in roots)),'CMS_LAYER_SCOPE_DRIFT')
+        changes.append(path)
+    need(len(changes)<=128,'CMS_LAYER_SCOPE_TOO_LARGE')
+    js="""const fs=require('fs'),crypto=require('crypto'),files=[];
+for(const p of JSON.parse(process.argv[1])){const t=fs.lstatSync(p);if(t.isFile()){if(t.size>33554432)process.exit(1);files.push({path:p,sha:crypto.createHash('sha256').update(fs.readFileSync(p)).digest('hex'),size:t.size,mode:t.mode&4095,uid:t.uid,gid:t.gid})}else if(!t.isDirectory())process.exit(1)}
+const d='/home/node/.pm2/pids';if(fs.existsSync(d)&&fs.readdirSync(d).length)process.exit(1);
+if(files.some(f=>f.path.startsWith('/home/node/.pm2/')&&/\\.(pid|sock)$/.test(f.path)))process.exit(1);
+console.log(JSON.stringify({paths:JSON.parse(process.argv[1]),files,pids_empty:true}));"""
+    return json.loads(docker('exec',old['Id'],'node','-e',js,json.dumps(changes)))
+
+def verify_layer_files(s):
+    need(s['layer_inventory']['pids_empty'],'STALE_PM2_STATE')
+    for f in s['layer_inventory']['files']:
+        raw=docker('cp',s['new_id']+':'+f['path'],'-',timeout=30)
+        with tarfile.open(fileobj=io.BytesIO(raw),mode='r:*') as archive:
+            members=archive.getmembers();need(len(members)==1 and members[0].isfile(),'SNAPSHOT_FILE_TYPE')
+            t=members[0];need(t.size==f['size'] and t.mode==f['mode'] and t.uid==f['uid'] and t.gid==f['gid'],'SNAPSHOT_FILE_METADATA')
+            need(sha(archive.extractfile(t).read())==f['sha'],'SNAPSHOT_FILE_BYTES')
+
+def validate_payload(old,c,created=False):
+    h=c['HostConfig'];oh=old['HostConfig']
+    for k in set(oh)|set(h):
+        if k not in ('Dns','Binds'):need(h.get(k)==oh.get(k),'CMS_HOST_CONFIG_DRIFT '+k)
+    need(h.get('CapAdd')==oh.get('CapAdd') and h.get('CapDrop')==oh.get('CapDrop'),'CMS_CAPABILITIES_NOT_PRESERVED')
+    env=dict(x.split('=',1) for x in c['Env']);before=dict(x.split('=',1) for x in old['Config']['Env'])
+    need({k:v for k,v in env.items() if k not in ('PUBLIC_URL','TELEMETRY')}=={k:v for k,v in before.items() if k not in ('PUBLIC_URL','TELEMETRY')},'CMS_ENV_NONSCOPED_DIFF')
+    need(env['PUBLIC_URL']=='https://cms.aeroventa.ru' and env['TELEMETRY']=='true','CMS_ENV_TARGET')
+
+def unit_preflight():
+    rows=[]
+    for unit in ('docker.service','wo-recovery-network.service'):
+        fragment=run('/usr/bin/systemctl','show',unit,'-p','FragmentPath','--value').decode().strip()
+        drops=shlex.split(run('/usr/bin/systemctl','show',unit,'-p','DropInPaths','--value').decode())
+        need(fragment and len(drops)<=32,'SYSTEMD_UNIT_SOURCE')
+        for n,value in enumerate([fragment]+drops):
+            path=Path(value).resolve();b=checked(path);need(len(b)<262144,'SYSTEMD_UNIT_SOURCE_SIZE')
+            rows.append({'unit':unit,'dropin':n>0,'path':str(path),'name':Path(value).name,'sha':sha(b),'text':b.decode()})
+    validate_units(rows)
+    return rows
+
+def validate_units(rows):
+    # No services or test stack are started. Verify staged copies of the REAL units.
+    with tempfile.TemporaryDirectory(prefix='av-cms-systemd-') as name:
+        stage=Path(name)
+        for row in rows:
+            target=stage/(row['unit']+'.d')/row['name'] if row['dropin'] else stage/row['unit']
+            target.parent.mkdir(parents=True,exist_ok=True);target.write_text(row['text'])
+        target=stage/'docker.service.d'/BOOT.name;target.parent.mkdir(exist_ok=True);target.write_bytes(BOOT_TEXT)
+        env=dict(os.environ,SYSTEMD_UNIT_PATH=str(stage)+':')
+        run('/usr/bin/systemd-analyze','verify',str(stage/'docker.service'),str(stage/'wo-recovery-network.service'),env=env,timeout=30)
+
+def verify_unit_files(rows):
+    for row in rows:checked(Path(row['path']),row['sha'])
+
+def daemon_identity():
+    raw=run('/usr/bin/systemctl','show','docker.service','-p','ExecMainPID','-p','ActiveEnterTimestampMonotonic').decode()
+    return dict(line.split('=',1) for line in raw.splitlines() if '=' in line)
+
+def verify_units(s):
+    verify_unit_files(s['unit_files']);checked(BOOT,sha(BOOT_TEXT))
+    req=run('/usr/bin/systemctl','show','docker.service','-p','Requires','--value').decode().split()
+    after=run('/usr/bin/systemctl','show','docker.service','-p','After','--value').decode().split()
+    need('wo-recovery-network.service' in req and 'wo-recovery-network.service' in after,'SYSTEMD_FIREWALL_REQUIREMENT')
+    if 'docker_runtime' in s:need(daemon_identity()==s['docker_runtime'],'DOCKER_DAEMON_RESTARTED')
+
 
 def private_ping():
     h=Engine('localhost');h.connect=lambda:None
@@ -184,8 +270,11 @@ def peers():
 
 def verify(s,probes=False):
     checked(MAIN,MAIN_SHA);checked(NATIVE,s['native_after_sha']);checked(FW,s['fw_after_sha']);checked(HELPER,s['helper_sha'])
-    d=inspect('wo-cms');need(d['Id']==s['new_id'] and d['State']['Running'] and d['Image']==s['old']['Image'],'CMS_IDENTITY')
+    d=inspect('wo-cms');need(d['Id']==s['new_id'] and d['State']['Running'] and d['Image']==(s.get('snapshot_image') or s['old']['Image']),'CMS_IDENTITY')
     need(profile(d)==s['profile_hash'] and mount_list(d)==mount_list(s['old']),'CMS_PROFILE_MOUNTS')
+    need(d['HostConfig'].get('CapAdd')==s['old']['HostConfig'].get('CapAdd') and d['HostConfig'].get('CapDrop')==s['old']['HostConfig'].get('CapDrop'),'CAPABILITIES_CHANGED')
+    need(read_caps(d['Id'])==s['caps_status'],'CAPABILITY_STATUS_CHANGED')
+    verify_units(s)
     need(peers()==s['peers'],'OTHER_CONTAINER_CHANGED')
     need(set(d['NetworkSettings']['Networks'])=={NET,WAN},'CMS_NETWORKS')
     ep=d['NetworkSettings']['Networks'][WAN];need(ep['IPAddress']==IP and ep['MacAddress']==s['wan_mac'] and ep.get('GwPriority')==1,'CMS_ENDPOINT')
@@ -208,18 +297,19 @@ def rollback(s):
     checked(MAIN,MAIN_SHA)
     need(s['phase'] in ('preparing','verifying','accepted','failed'),'ROLLBACK_PHASE')
     if not s.get('new_id'):
-        ids=docker('ps','-aq','--filter','name=^/wo-cms$').decode().split()
+        ids=docker('ps','-aq','--filter','label=com.aeroventa.cms-license='+s['tag']).decode().split()
         need(len(ids)<=1,'ROLLBACK_NAME_COLLISION')
         if ids:
             found=inspect(ids[0])
             if found['Id']!=s['old']['Id']:
-                need(found['Config'].get('Labels',{}).get('com.aeroventa.cms-license')==s['tag'] and found['Image']==s['old']['Image'],'ROLLBACK_FOREIGN_CMS')
+                need(found['Config'].get('Labels',{}).get('com.aeroventa.cms-license')==s['tag'] and found['Image']==(s.get('snapshot_image') or s['old']['Image']),'ROLLBACK_FOREIGN_CMS')
                 s['new_id']=found['Id'];record(s)
     if s.get('new_id'):
-        d=inspect(s['new_id']);need(d['Image']==s['old']['Image'],'ROLLBACK_CANDIDATE_ID')
+        d=inspect(s['new_id']);need(d['Image']==(s.get('snapshot_image') or s['old']['Image']),'ROLLBACK_CANDIDATE_ID')
     for path,key,backup in [(FW,'fw_after_sha','firewall.before'),(NATIVE,'native_after_sha','native.before')]:
         raw=path.read_bytes();before=(Path(s['checkpoint'])/backup).read_bytes()
         need(sha(raw) in (s[key],sha(before)),'EXTERNAL_DRIFT '+str(path))
+    if BOOT.exists():need(checked(BOOT)==BOOT_TEXT,'ROLLBACK_BOOT_DROPIN_DRIFT')
     subprocess.run(['/usr/bin/systemctl','disable','--now',TIMER.name],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
     if s.get('new_id'):
         docker('update','--restart=no',s['new_id'])
@@ -236,24 +326,27 @@ def rollback(s):
     if p.returncode==0:run('/usr/sbin/nft','delete','table','bridge','av_cms_isolation')
     if not inspect(old['Id'])['State']['Running']:docker('start',old['Id'])
     wait_ping();need(peers()==s['peers'],'ROLLBACK_PEER_DRIFT')
-    for path,data in [(SVC,SERVICE),(TIMER,TIMING)]:
+    for path,data in [(SVC,SERVICE),(TIMER,TIMING),(BOOT,BOOT_TEXT)]:
         if path.exists():need(path.read_bytes()==data,'ROLLBACK_UNIT_DRIFT');path.unlink()
     run('/usr/bin/systemctl','daemon-reload')
+    if 'unit_files' in s:verify_unit_files(s['unit_files'])
     s['phase']='rolled_back';record(s);print('CMS_EGRESS_ROLLED_BACK previous_container='+old['Id'][:12])
 
 def apply():
     need(not STATE.exists(),'OPERATION_RECEIPT_EXISTS_NO_REPEAT')
     for p,h in [(MAIN,MAIN_SHA),(NATIVE,NATIVE_SHA),(FW,FW_SHA)]:checked(p,h)
-    for p in (HELPER,SVC,TIMER):need(not p.exists(),'TARGET_ALREADY_EXISTS '+str(p))
+    for p in (HELPER,SVC,TIMER,BOOT):need(not p.exists(),'TARGET_ALREADY_EXISTS '+str(p))
     before_native=NATIVE.read_bytes();before_fw=FW.read_bytes();ast.parse(before_native)
     old=inspect('wo-cms');h=old['HostConfig'];e=dict(x.split('=',1) for x in old['Config']['Env'])
     need(old['State']['Running'] and set(old['NetworkSettings']['Networks'])=={NET} and h['NetworkMode']==NET,'CMS_BASELINE')
     need('com.aeroventa.cms-license' not in (old['Config'].get('Labels') or {}),'CMS_TRANSACTION_LABEL_EXISTS')
-    for line in docker('diff',old['Id']).decode().splitlines():
-        kind,_,path=line.partition(' ')
-        need(path.startswith(('/tmp/','/directus/.cache/','/home/node/.cache/')) or kind=='C' and path in ('/tmp','/directus','/directus/.cache','/home','/home/node','/home/node/.cache'),'CMS_WRITABLE_LAYER_REQUIRES_PRESERVATION')
+    layer=layer_inventory(old)
     need('12.1.1' in old['Config']['Image'] and not h['Privileged'] and not h['PortBindings'] and not h['PublishAllPorts'],'CMS_IMAGE_OR_PRIVILEGE')
-    need(old['Config']['User'] in ('node','1000','1000:1000') and not h.get('CapAdd'),'CMS_NONROOT_CAPABILITIES')
+    need(old['Config']['User'] in ('node','1000','1000:1000'),'CMS_NONROOT_USER')
+    need({c.removeprefix('CAP_') for c in h.get('CapAdd') or []}==CAPS,'CMS_CAPABILITY_SCOPE_DRIFT')
+    caps_status=read_caps(old['Id'])
+    need(int(caps_status['CapBnd'],16)&~CAP_MASK==0,'CMS_UNEXPECTED_BOUNDING_CAPABILITIES')
+    need(all(int(caps_status[k],16)&((1<<12)|(1<<13))==0 for k in ('CapBnd','CapEff','CapPrm','CapAmb')),'CMS_NETWORK_CAPABILITIES_NOT_ISOLATED')
     need(e.get('TELEMETRY')=='false' and e.get('PUBLIC_URL')=='http://wo-cms:8055','CMS_ENV_DRIFT')
     need(all(e.get(k,'') in ('','https://telemetry.directus.io') for k in ('TELEMETRY_URL','COMPLIANCE_URL')),'CUSTOM_TELEMETRY_TARGET')
     need(e.get('PROJECT_OWNER_ENABLED','true').lower()=='true','OWNER_REPORTING_DISABLED')
@@ -267,8 +360,10 @@ def apply():
     before=run('/usr/bin/systemctl','show','wo-recovery-network.service','-p','Before','--value').decode().split()
     need('docker.service' in before,'FIREWALL_NOT_ORDERED_BEFORE_DOCKER_NO_WRITE')
     dependency=run('/usr/bin/systemctl','show','docker.service','-p','Requires','--value').decode().split()
-    need('wo-recovery-network.service' in dependency,'FIREWALL_NOT_REQUIRED_BY_DOCKER_NO_WRITE')
+    need('wo-recovery-network.service' not in dependency,'DOCKER_REQUIREMENT_ALREADY_CHANGED')
+    unit_files=unit_preflight();docker_runtime=daemon_identity()
     need(run('/usr/bin/systemctl','is-enabled','wo-recovery-network.service').strip()==b'enabled','FIREWALL_BOOT_DISABLED')
+    need(run('/usr/bin/systemctl','is-active','wo-recovery-network.service').strip()==b'active','FIREWALL_NOT_ACTIVE')
     post=run('/usr/bin/systemctl','show','wo-recovery-network.service','-p','ExecStartPost','--value').decode()
     need(str(FW) in post,'FIREWALL_BOOT_LOADER_DRIFT')
     need(re.search(r'iifname "wo-web0" oifname "eth0" meta nfproto ipv4 tcp dport',before_fw.decode()),'UPLINK_DRIFT')
@@ -276,36 +371,58 @@ def apply():
     mac='02:ae:'+':'.join(old['Id'][i:i+2] for i in (0,2,4,6))
     need(all(v.get('MacAddress')!=mac for v in wan['Containers'].values()),'CMS_MAC_OCCUPIED')
     new_fw=firewall(before_fw.decode(),mac).encode();new_native=native_patch(before_native.decode()).encode()
+    planned=payload(old,mac,'preflight',old['Image'])
+    validate_payload(old,planned)
     run('/usr/sbin/nft','-c','-f','-',data=new_fw)
     tag=datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%SZ')
     point=Path(tempfile.mkdtemp(prefix='av-cms-license-'+tag+'-',dir=BASE));point.chmod(0o700)
-    for name,b in [('firewall.before',before_fw),('native.before',before_native),('main.before',MAIN.read_bytes()),('container.before.json',json.dumps(old).encode()),('maintenance.py',Path(__file__).read_bytes())]:atomic(point/name,b)
+    for name,b in [('firewall.before',before_fw),('native.before',before_native),('main.before',MAIN.read_bytes()),('container.before.json',json.dumps(old).encode()),('maintenance.py',Path(__file__).read_bytes()),('layer.before.json',json.dumps(layer).encode()),('units.before.json',json.dumps(unit_files).encode())]:atomic(point/name,b)
     for name,b in [('firewall.after',new_fw),('native.after',new_native)]:atomic(point/name,b)
-    s={'phase':'preparing','format':'AEROVENTA_CMS_EGRESS_V1','checkpoint':str(point),'tag':tag,'old':old,'new_id':None,'peers':peer_state,'main_sha':MAIN_SHA,'native_after_sha':sha(new_native),'fw_after_sha':sha(new_fw),'helper_sha':sha(Path(__file__).read_bytes()),'wan_ip':IP,'wan_mac':mac,'modes':{str(p):stat.S_IMODE(p.stat().st_mode) for p in (FW,NATIVE)}}
+    s={'phase':'preparing','format':'AEROVENTA_CMS_EGRESS_V2','checkpoint':str(point),'tag':tag,'old':old,'new_id':None,'snapshot_image':None,'unit_files':unit_files,'docker_runtime':docker_runtime,'caps_status':caps_status,'layer_inventory':layer,'peers':peer_state,'main_sha':MAIN_SHA,'boot_sha':sha(BOOT_TEXT),'native_after_sha':sha(new_native),'fw_after_sha':sha(new_fw),'helper_sha':sha(Path(__file__).read_bytes()),'wan_ip':IP,'wan_mac':mac,'modes':{str(p):stat.S_IMODE(p.stat().st_mode) for p in (FW,NATIVE)}}
     record(s)
     print('BACKUP_VERIFIED '+str(point),flush=True)
     for name,a,b in [('native',before_native,new_native),('firewall',before_fw,new_fw)]:
         print(''.join(difflib.unified_diff(a.decode().splitlines(True),b.decode().splitlines(True),fromfile=name+':before',tofile=name+':after')),flush=True)
-    print('CMS_CONFIG_DIFF PUBLIC_URL=https://cms.aeroventa.ru TELEMETRY=true DNS=8.8.8.8,1.1.1.1 DROP_CAPS=NET_RAW,NET_ADMIN WAN=172.19.255.254/wo-web-out',flush=True)
+    print('CMS_CONFIG_DIFF PUBLIC_URL=https://cms.aeroventa.ru TELEMETRY=true DNS=8.8.8.8,1.1.1.1 CAPABILITIES=PRESERVED WAN=172.19.255.254/wo-web-out',flush=True)
     print('ROLLBACK_COMMAND python3 -I -B '+shlex.quote(str(point/'maintenance.py'))+' rollback',flush=True)
+    print('DOCKER_DROPIN_DIFF '+BOOT_TEXT.decode(),flush=True)
     try:
+        # Snapshot the entire writable layer locally; uploads stay in the SAME volume.
+        s['snapshot_image']=docker('commit','--pause=true','--message','AEROVENTA BUILD4 preserved CMS layer',old['Id'],timeout=90).decode().strip()
+        need(re.fullmatch(r'sha256:[0-9a-f]{64}',s['snapshot_image']),'SNAPSHOT_IMAGE_ID')
+        original_image=json.loads(docker('image','inspect',old['Image']))[0]
+        snapshot=json.loads(docker('image','inspect',s['snapshot_image']))[0]
+        s['snapshot_layers']=snapshot['RootFS']['Layers']
+        need(s['snapshot_layers'][:len(original_image['RootFS']['Layers'])]==original_image['RootFS']['Layers'],'SNAPSHOT_LAYER_LINEAGE')
+        record(s)
+        # Validate all actual units plus the proposed drop-in before touching system config.
+        verify_unit_files(unit_files)
+        BOOT.parent.mkdir(mode=0o755,exist_ok=True);atomic(BOOT,BOOT_TEXT,0o644)
+        run('/usr/bin/systemctl','daemon-reload');verify_units(s)
         # Install the restrictive L2/L3 guards BEFORE creating any WAN endpoint.
         atomic(FW,new_fw,s['modes'][str(FW)]);run('/usr/sbin/nft','-f',str(FW))
         seed='add element inet wo_web_out av_cms_license_v4 { '+', '.join(x+' timeout 5m' for x in resolved)+' }\n'
         run('/usr/sbin/nft','-f','-',data=seed.encode())
         atomic(HELPER,Path(__file__).read_bytes());atomic(SVC,SERVICE,0o644);atomic(TIMER,TIMING,0o644)
         atomic(NATIVE,new_native,s['modes'][str(NATIVE)])
-        # Retain the original container and original volumes; replace ONLY CMS.
+        # Stage the ACTUAL replacement, not a test service. No process is started.
+        s['new_id']=create('wo-cms-stage-'+tag,payload(old,mac,tag,s['snapshot_image']));record(s)
+        candidate=inspect(s['new_id']);validate_payload(old,{'HostConfig':candidate['HostConfig'],'Env':candidate['Config']['Env']},created=True)
+        need(mount_list(candidate)==mount_list(old),'STAGED_MOUNT_DRIFT')
+        verify_layer_files(s)
+        need(peers()==peer_state,'PEER_DRIFT_BEFORE_SWITCH')
+        print('CMS_LAYER_AND_CAPABILITIES_PRESERVED files='+str(len(layer['files'])),flush=True)
+        # Retain the original container and original volumes; switch ONLY CMS.
         docker('update','--restart=no',old['Id']);docker('stop','--time','20',old['Id'])
         docker('rename',old['Id'],'wo-cms-before-license-'+tag)
-        s['new_id']=create('wo-cms',payload(old,mac,tag));record(s)
+        docker('rename',s['new_id'],'wo-cms')
         docker('start',s['new_id']);wait_ping()
         s['profile_hash']=profile(inspect('wo-cms'));s['phase']='verifying';record(s)
         verify(s,probes=True)
         s['phase']='accepted';record(s)
         run('/usr/bin/systemctl','daemon-reload');run('/usr/bin/systemctl','enable','--now',TIMER.name)
         refresh();verify(s)
-        print(json.dumps({'state':'CMS_LICENSE_EGRESS_READY_OWNER_ACTIVATION_PENDING','checkpoint':str(point),'public_url':'https://cms.aeroventa.ru','https_hosts':DOMAINS,'dns_only':['8.8.8.8:53','1.1.1.1:53'],'https_addresses_expire_seconds':300,'refresh_seconds':60,'other_containers_unchanged':True,'main_guard_unchanged':True,'native_guard_extended_with_exact_cms_receipt':True,'license_key_read':False,'reader_restored':False}),flush=True)
+        print(json.dumps({'state':'CMS_LICENSE_EGRESS_READY_OWNER_ACTIVATION_PENDING','checkpoint':str(point),'public_url':'https://cms.aeroventa.ru','https_hosts':DOMAINS,'dns_only':['8.8.8.8:53','1.1.1.1:53'],'https_addresses_expire_seconds':300,'refresh_seconds':60,'existing_wan_peers_unchanged':True,'writable_layer_preserved':True,'capabilities_preserved':True,'firewall_required_before_docker':True,'main_guard_unchanged':True,'native_guard_extended_with_exact_cms_receipt':True,'license_key_read':False,'reader_restored':False}),flush=True)
     except BaseException:
         s['phase']='failed';record(s)
         rollback(s);raise
