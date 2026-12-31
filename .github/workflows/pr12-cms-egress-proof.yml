@@ -1,0 +1,23 @@
+name: BUILD4 - CMS licensing egress source proof
+on:
+  push:
+    branches: [aeroventa/hiend-seo-owner-recovery-2026-10-13]
+    paths: ['scripts/admin/pr12-cms-license-egress.py']
+permissions:
+  contents: read
+jobs:
+  scoped-egress-proof:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    steps:
+      - uses: actions/checkout@v5
+        with:
+          persist-credentials: false
+      - name: Source, rollback and isolation regression checks
+        run: |
+          python3 -m py_compile scripts/admin/pr12-cms-license-egress.py
+          python3 tests/test_cms_license_egress.py
+      - name: Validate nft syntax against Linux without installing rules
+        run: |
+          if ! command -v nft >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y -qq nftables; fi
+          sudo nft --check --file /tmp/av-cms-egress-ci.nft
