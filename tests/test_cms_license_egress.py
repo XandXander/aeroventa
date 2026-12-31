@@ -1,5 +1,6 @@
 """Offline root-operation regression checks; never contacts a VPS or a license service."""
-import copy, importlib.util, io, json, os, shutil, subprocess, sys, tarfile, tempfile
+import copy, importlib.util, io, json, os, shutil, stat, subprocess, sys, tarfile, tempfile
+from types import SimpleNamespace
 from pathlib import Path
 from unittest.mock import patch
 P=Path(__file__).resolve().parents[1]/'scripts/admin/pr12-cms-license-egress.py'
@@ -92,8 +93,8 @@ with patch.object(m,'inspect',return_value=retained),patch.object(m,'image_info'
 calls=[]
 def socket_read(*args,**kw):
     calls.append(args);return b'active' if 'is-active' in args else b''
-with patch.object(m,'checked'),patch.object(m,'run',side_effect=socket_read):m.reset_cms_proxy({'socket_helper_sha':m.SOCKET_HELPER_SHA})
-assert calls==[('/usr/bin/systemctl','is-active','wo-directus.socket'),('/usr/bin/systemctl','stop','wo-directus.service')]
+with patch.object(m,'checked'),patch.object(m,'run',side_effect=socket_read),patch.object(Path,'lstat',return_value=SimpleNamespace(st_mode=stat.S_IFSOCK|0o600,st_uid=0)):m.reset_cms_proxy({'socket_helper_sha':m.SOCKET_HELPER_SHA})
+assert calls==[('/usr/bin/systemctl','stop','wo-directus.service'),('/usr/bin/systemctl','reset-failed','wo-directus.service','wo-directus.socket'),('/usr/bin/systemctl','start','wo-directus.socket')]
 # Guard entrypoint contains no create or commit call; legacy helpers are unreachable.
 import ast
 module=ast.parse(P.read_text());apply=next(n for n in module.body if isinstance(n,ast.FunctionDef) and n.name=='apply')
@@ -154,6 +155,51 @@ with tempfile.TemporaryDirectory() as td:
         except RuntimeError:pass
 assert m.restart_argument({'Name':'on-failure','MaximumRetryCount':3})=='on-failure:3'
 print('RESUME_AND_COMMIT_PASS exact real stdout parsed; missing/stale snapshots not reused; full diff matched; history immutable; active transaction refused')
+# Exact retrieved proxy: original and approved successor, fail-closed exceptions.
+actual_proxy=P.parents[2]/'docs/recovery/BUILD4_DIRECTUS_PROXY_ACTUAL_20261231.txt'
+before=actual_proxy.read_bytes();assert m.sha(before)==m.SOCKET_HELPER_SHA
+patched=m.build_proxy(before);assert b"trusted('/root/" not in patched
+proxy_ast=ast.parse(patched);functions=ast.Module(body=[x for x in proxy_ast.body if isinstance(x,ast.FunctionDef)],type_ignores=[])
+import hashlib
+ns={'hashlib':hashlib,'json':json,'os':SimpleNamespace(stat=lambda p:SimpleNamespace(st_mode=0o600))}
+exec(compile(functions,'proxy-guard-test','exec'),ns)
+cms=copy.deepcopy(retained);cms['State'].update(Running=True,Pid=123);cms['HostConfig'].update(Privileged=False,PortBindings={})
+cms['Config']['Labels']['com.work-online.recovery']='1';cms['Config']['Env'].append('DB_DATABASE=av_dec16')
+cms['NetworkSettings']['Networks'][m.WAN].update(IPAddress=m.IP)
+recipe={'format':'AEROVENTA_CMS_EGRESS_V5','phase':'handover','new_id':cms['Id'],'snapshot_image':cms['Image'],'proxy_candidate_profile':ns['fingerprint'](cms),'socket_helper_sha':m.sha(patched),'fw_after_sha':m.sha(b'policy'),'wan_ip':m.IP,'wan_mac':'02:ae:01:02:03:04'}
+def trusted_fixture(path):
+    if path.endswith('wo-cms-license-egress.json'):return json.dumps(recipe).encode()
+    if path.endswith('wo-directus'):return patched
+    if path.endswith('web-out.nft'):return b'policy'
+    raise AssertionError('Unexpected protected read '+path)
+def proxy_command(args,**kw):
+    if args[0]=='/usr/bin/docker':return json.dumps([cms]).encode()
+    marker='av-cms-egress-deny' if 'inet' in args else 'av-cms-lateral-deny'
+    return json.dumps({'nftables':[{'rule':{'comment':marker}}]}).encode()
+ns['trusted']=trusted_fixture;ns['subprocess']=SimpleNamespace(check_output=proxy_command)
+assert ns['approved_successor'](cms) and ns['app']()==(cms['Id'],123)
+recipe['phase']='failed'
+try:ns['approved_successor'](cms);raise AssertionError('Unapproved phase accepted')
+except AssertionError as e:
+    if str(e)=='Unapproved phase accepted':raise
+recipe['phase']='handover';recipe['new_id']='another'
+try:ns['approved_successor'](cms);raise AssertionError('Another identity accepted')
+except AssertionError as e:
+    if str(e)=='Another identity accepted':raise
+recipe['new_id']=cms['Id'];cms['NetworkSettings']['Networks']['third-network']={}
+try:ns['approved_successor'](cms);raise AssertionError('Extra network accepted')
+except AssertionError as e:
+    if str(e)=='Extra network accepted':raise
+cms['NetworkSettings']['Networks'].pop('third-network')
+# Both real command errors survive rollback failure; stderr content never escapes.
+original=m.OperationFailure('private-readback','systemctl','start',1,b'private-token=hidden')
+second=m.OperationFailure('rollback-private','systemctl','start',3,b'other-hidden')
+op={'checkpoint':'fixture-point'}
+with patch.object(m,'record'),patch.object(m,'rollback',side_effect=second):m.finish_failure(op,original)
+assert op['original_error']['returncode']==1 and op['rollback_error']['returncode']==3
+assert 'private-token' not in json.dumps(op) and 'other-hidden' not in json.dumps(op)
+assert op['original_error']['stage']=='private-readback'
+print('V5_PROXY_AND_FAILURE_PASS exact protected successor; third network/identity/unapproved phase refused; original and rollback failure retained; no secrets')
 # Rollback an accepted operation and refuse to overwrite third-party drift.
 with tempfile.TemporaryDirectory() as td:
     d=Path(td);point=d/'point';point.mkdir()
@@ -161,6 +207,7 @@ with tempfile.TemporaryDirectory() as td:
     m.FW=d/'firewall';m.NATIVE=d/'native';m.STATE=d/'state'
     m.SVC=d/'service';m.TIMER=d/'timer';m.BOOT=d/'boot-dropin';m.HELPER=d/'helper'
     m.BOOT.write_bytes(m.BOOT_TEXT)
+    m.SOCKET_HELPER=d/'proxy';m.SOCKET_HELPER.write_bytes(b'proxy');m.SOCKET_HELPER_SHA=m.sha(b'proxy')
     m.SVC.write_bytes(m.SERVICE);m.TIMER.write_bytes(m.TIMING)
     (point/'firewall.before').write_bytes(b'old firewall');(point/'native.before').write_bytes(b'old native')
     m.FW.write_bytes(b'new firewall');m.NATIVE.write_bytes(b'new native')
@@ -177,7 +224,7 @@ with tempfile.TemporaryDirectory() as td:
     def check_file(path,digest=None):
         b=path.read_bytes();m.need(digest is None or m.sha(b)==digest,'SHA');return b
     s={'snapshot_image':'preserved-image','phase':'accepted','checkpoint':str(point),'tag':'fixture','new_id':'new','old':old_c,'peers':{'unchanged':True},'fw_after_sha':m.sha(b'new firewall'),'native_after_sha':m.sha(b'new native'),'modes':{str(m.FW):0o600,str(m.NATIVE):0o600}}
-    with patch.object(m,'checked',side_effect=check_file),patch.object(m,'inspect',side_effect=fake_inspect),patch.object(m,'docker',side_effect=fake_docker),patch.object(m,'run',return_value=b''),patch.object(m,'private_ping'),patch.object(m,'wait_ping'),patch.object(m,'peers',return_value=s['peers']),patch.object(m.subprocess,'run') as process:
+    with patch.object(m,'checked',side_effect=check_file),patch.object(m,'inspect',side_effect=fake_inspect),patch.object(m,'docker',side_effect=fake_docker),patch.object(m,'run',return_value=b''),patch.object(m,'private_ping'),patch.object(m,'wait_ping'),patch.object(m,'backend_ping'),patch.object(m,'reset_cms_proxy'),patch.object(m,'peers',return_value=s['peers']),patch.object(m.subprocess,'run') as process:
         process.return_value.returncode=1
         m.FW.write_bytes(b'external update')
         try:m.rollback(s);raise AssertionError('External drift overwritten')
@@ -187,6 +234,6 @@ with tempfile.TemporaryDirectory() as td:
         assert m.FW.read_bytes()==b'old firewall' and m.NATIVE.read_bytes()==b'old native'
         assert old_c['Name']=='/wo-cms' and old_c['State']['Running'] and not new_c['State']['Running']
         assert json.loads(m.STATE.read_text())['phase']=='rolled_back'
-        assert (point/'receipt.rolled_back.json').read_bytes()==m.STATE.read_bytes()
+        assert any(x.read_bytes()==m.STATE.read_bytes() for x in point.glob('receipt.rolled_back.*.json'))
         assert not m.SVC.exists() and not m.TIMER.exists() and not m.BOOT.exists()
 print('CMS_EGRESS_SOURCE_PASS exact capabilities, preserved writable files, systemd cycle refusal, snapshot rollback, scoped guard, early L3 deny, all-ethernet L2 isolation, expiring destinations, exact rollback and drift refusal; Docker/root mocked, NOT production acceptance')
