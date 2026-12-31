@@ -25,16 +25,19 @@ table inet wo_web_out {
 }
 '''
 peers_wan={'wo-consult':{'ip':'172.19.0.11','mac':'02:42:ac:13:00:11'},'wo-main-eis':{'ip':'172.19.0.12','mac':'02:42:ac:13:00:12'},'wo-n8n-worker':{'ip':'172.19.0.13','mac':'02:42:ac:13:00:13'},'wo-traefik-int':{'ip':'172.19.0.14','mac':'02:42:ac:13:00:14'}}
-fw=m.firewall(old,'02:ae:01:02:03:04',peers_wan)
-assert fw.index('av-cms-egress-deny')<fw.index('av-cms-unknown-mac')<fw.index('oifname "wo-web0" return')
-assert fw.index('av-cms-unknown-ip')<fw.index('oifname "wo-web0" return')
+fw=m.firewall(old,'02:ae:01:02:03:04')
+start=m.start_guard('02:ae:01:02:03:04',peers_wan)
+assert fw.index('av-cms-egress-deny')<fw.index('oifname "wo-web0" return')
 assert 'timeout 5m' in fw and 'meta ibrname "wo-web0" ether saddr' in fw
-assert 'av-cms-unknown-l2' in fw and '02:42:ac:13:00:11' in fw and '172.19.0.14' in fw
-try:m.firewall(fw,'02:ae:01:02:03:04',peers_wan);raise AssertionError('Duplicate firewall accepted')
+assert 'av-cms-unknown-mac' not in fw and '02:42:ac:13:00:11' not in fw and '172.19.0.14' not in fw
+assert 'av-cms-unknown-mac' in start and 'av-cms-unknown-ip' in start and 'av-cms-unknown-l2' in start
+assert '02:42:ac:13:00:11' in start and '172.19.0.14' in start
+try:m.firewall(fw,'02:ae:01:02:03:04');raise AssertionError('Duplicate firewall accepted')
 except RuntimeError:pass
-try:m.firewall(old,'02:ae:01:02:03:04',{});raise AssertionError('Missing peer identities accepted')
+try:m.start_guard('02:ae:01:02:03:04',{});raise AssertionError('Missing peer identities accepted')
 except RuntimeError:pass
 Path('/tmp/av-cms-egress-ci.nft').write_text(fw)
+Path('/tmp/av-cms-egress-start-ci.nft').write_text(start)
 # Owner's actual nine capabilities and generated layer must survive replacement.
 owner_caps=['CAP_'+c for c in ('CHOWN','DAC_OVERRIDE','FOWNER','FSETID','KILL','NET_BIND_SERVICE','SETGID','SETPCAP','SETUID')]
 fixture={'Id':'a'*64,'Image':'sha256:original','Config':{'Env':['PUBLIC_URL=http://wo-cms:8055','TELEMETRY=false','EXISTING=private-fixture'],'User':'node','Labels':{}},'HostConfig':{'CapAdd':owner_caps,'CapDrop':['ALL'],'SecurityOpt':['no-new-privileges:true'],'Dns':['127.0.0.1'],'Binds':['wo-cms-vol:/directus/uploads:rw,z'],'NetworkMode':m.NET,'RestartPolicy':{'Name':'unless-stopped'}},'Mounts':[{'Type':'volume','Name':'wo-cms-vol','Destination':'/directus/uploads','Source':'/existing-volume','RW':True,'Mode':'z','Propagation':''}],'NetworkSettings':{'Networks':{m.NET:{'Aliases':['wo-cms','a'*12],'IPAMConfig':None}}}}
@@ -179,8 +182,8 @@ def trusted_fixture(path):
     raise AssertionError('Unexpected protected read '+path)
 def proxy_command(args,**kw):
     if args[0]=='/usr/bin/docker':return json.dumps([cms]).encode()
-    markers=['av-cms-egress-deny','av-cms-unknown-mac','av-cms-unknown-ip'] if 'inet' in args else ['av-cms-lateral-deny','av-cms-unknown-l2']
-    return json.dumps({'nftables':[{'rule':{'comment':marker}} for marker in markers]}).encode()
+    marker='av-cms-egress-deny' if 'inet' in args else 'av-cms-lateral-deny'
+    return json.dumps({'nftables':[{'rule':{'comment':marker}}]}).encode()
 ns['trusted']=trusted_fixture;ns['subprocess']=SimpleNamespace(check_output=proxy_command)
 assert ns['approved_successor'](cms) and ns['app']()==(cms['Id'],123)
 recipe['phase']='failed'
@@ -280,10 +283,13 @@ assert 'create(' not in apply_src and 'snapshot_current(' not in apply_src
 layer_src=P.read_text().split('def runtime_layer',1)[1].split('def build_proxy',1)[0]
 assert layer_src.index("docker('pause'")<layer_src.index("docker('diff'")
 print('V6_PREFLIGHT_AND_RECOVERY_PASS stopped operational MAC ignored; desired/IPAM/GwPriority drift refused; failed and rolled_back resume; original recovery precedes candidate preflight; pause before diff')
-# Unknown WAN identity is dropped before start; recovery proves stop and owned files first; timer/set use real remaining lifetime.
+# Start window drops unknown identity; permanent policy does not pin neighbor IP/MAC; timer uses typed D-Bus uint64.
 apply_src=P.read_text().split('def apply(',1)[1].split('def finish_failure',1)[0]
-assert apply_src.index('prove_kernel_policy(')<apply_src.index("docker('start'")
-assert 'av-cms-unknown-mac' in fw and 'av-cms-unknown-ip' in fw
+assert apply_src.index('prove_start_policy(')<apply_src.index("docker('start'")
+assert apply_src.index("docker('start'")<apply_src.index('drop_start_guard()')
+assert 'av-cms-unknown-mac' in start and 'av-cms-unknown-mac' not in fw
+assert "run('/usr/bin/systemctl'" not in P.read_text().split('def timer_next_monotonic_usec',1)[1].split('def refresh_restricted',1)[0]
+assert "busctl" in P.read_text().split('def timer_next_monotonic_usec',1)[1].split('def refresh_restricted',1)[0]
 tail_src=P.read_text().split('def complete_owned_rollback_tail',1)[1].split('def recover_original_access',1)[0]
 assert tail_src.index('verify_owned_operation_files(')<tail_src.index('prove_candidate_stopped(')<tail_src.index("nft','delete'")
 rb_src=P.read_text().split('def rollback(',1)[1].split('def apply(',1)[0]
@@ -291,24 +297,43 @@ assert rb_src.index('verify_owned_operation_files(')<rb_src.index('prove_candida
 now_mono=m.time.clock_gettime_ns(m.time.CLOCK_MONOTONIC)//1000
 next_mono=now_mono+60_000_000
 nft_ok={'nftables':[{'set':{'flags':['timeout'],'timeout':300,'elem':[{'elem':{'val':'1.1.1.1','timeout':300,'expires':240}}]}}]}
+timer_path='o "/org/freedesktop/systemd1/unit/wo_2dcms_2dlicense_2drefresh_2etimer"\n'
+timer_json=json.dumps({'type':'t','data':next_mono})
 def refresh_run(*a,**kw):
     if a[:3]==('/usr/bin/systemctl','start','wo-cms-license-refresh.service'):return b''
     if a[1:3]==('show','wo-cms-license-refresh.service'):return b'success\n0\n'
-    if 'NextElapseUSecMonotonic' in a:return str(next_mono).encode()
+    if a[0]=='/usr/bin/busctl' and 'GetUnit' in a:return timer_path.encode()
+    if a[0]=='/usr/bin/busctl' and 'NextElapseUSecMonotonic' in a:return timer_json.encode()
     if a[1]=='show':return b'ActiveState=active\nSubState=waiting\nUnitFileState=enabled\n'
     if a[0]=='/usr/sbin/nft':return json.dumps(nft_ok).encode()
     raise AssertionError(a)
 with patch.object(m,'run',side_effect=refresh_run):
     proof=m.refresh_restricted()
     assert proof['remain_usec']>0 and proof['next_fire_utc'] and proof['set_lifetimes'][0]['expires_sec']==240
-def refresh_na(*a,**kw):
-    if 'NextElapseUSecMonotonic' in a:return b'n/a'
+def refresh_duration(*a,**kw):
+    if a[0]=='/usr/bin/busctl' and 'NextElapseUSecMonotonic' in a:return b'15min 3.441099s'
     return refresh_run(*a,**kw)
-with patch.object(m,'run',side_effect=refresh_na):
-    try:m.refresh_restricted();raise AssertionError('n/a timer accepted')
-    except RuntimeError as e:assert str(e)=='REFRESH_TIMER_NEXT'
+with patch.object(m,'run',side_effect=refresh_duration):
+    try:m.refresh_restricted();raise AssertionError('Timespan timer accepted')
+    except (RuntimeError,json.JSONDecodeError,ValueError):pass
 nft_ok['nftables'][0]['set']['elem']=[{'elem':{'val':'1.1.1.1'}}]
 with patch.object(m,'run',side_effect=refresh_run):
     try:m.refresh_restricted();raise AssertionError('Set presence without expiry accepted')
     except RuntimeError as e:assert str(e)=='REFRESH_SET_EXPIRES'
-print('V6_FAILCLOSE_STOP_AND_LIFETIME_PASS unknown IP/MAC dropped before start; isolation removal waits for stopped candidate and owned-file proof; monotonic next fire and nft expires required')
+assert shutil.which('busctl') and shutil.which('systemctl'), 'busctl/systemctl required for actual timer format proof'
+live_unit=None;shown=''
+for row in subprocess.check_output(['systemctl','list-timers','--all','--no-legend','--no-pager'],text=True).splitlines():
+    parts=row.split()
+    if not parts:continue
+    unit=parts[-2] if parts[-1].endswith('.service') else parts[-1]
+    if not unit.endswith('.timer'):continue
+    value=subprocess.check_output(['systemctl','show',unit,'-p','NextElapseUSecMonotonic','--value'],text=True).strip()
+    if value and not value.isdigit():
+        live_unit=unit;shown=value;break
+assert live_unit and shown and not shown.isdigit(), shown
+got=subprocess.check_output(['busctl','call','org.freedesktop.systemd1','/org/freedesktop/systemd1','org.freedesktop.systemd1.Manager','GetUnit','s',live_unit],text=True).strip()
+assert got.startswith('o "/org/freedesktop/systemd1/unit/') and got.endswith('"')
+path=got.split('"')[1]
+typed=json.loads(subprocess.check_output(['busctl','--json=short','get-property','org.freedesktop.systemd1',path,'org.freedesktop.systemd1.Timer','NextElapseUSecMonotonic'],text=True))
+assert typed.get('type')=='t' and isinstance(typed.get('data'),int)
+print('V6_FAILCLOSE_STOP_AND_LIFETIME_PASS start-window unknown drop; permanent policy leaves neighbor IP/MAC dynamic; typed busctl uint64; nft expires required')
