@@ -150,18 +150,9 @@
     "reason": "Directus missing-item GET returns403; use exact filtered collection GET200/empty instead"
   },
   "continue_from": {
-    "gate": "OWNER_LICENSE_DECISION_REQUIRED_CUSTOM_PERMISSION_RULES",
-    "reader": "EXACT9_READ_SCOPE_BLOCKED_BY_CONFIRMED_DIRECTUS12_ENTITLEMENT",
-    "next": "Supported licensing decision; then existing exact reader setup once, scope verification and private Astro preview",
-    "no_repeat": [
-      "CMS route apply",
-      "full admin installation",
-      "49/2342 parity",
-      "title sync",
-      "FTPS proof",
-      "failed reader setup before licensing resolution"
-    ],
-    "owner_session": "LOGIN_RESOLVED_OWNER_SIGNED_IN"
+    "gate": "OWNER_PINNED_CMS_EGRESS_ROOT_APPLY_OUTPUT",
+    "next": "Owner root apply once; issued free OIG private activation;9 READ recovery once; exact private Astro preview; separately approved useful release and rollback",
+    "root_cleanup": "ONLY_AFTER_EDITOR_ACCEPTANCE_AND_PURPOSE_VERIFICATION"
   },
   "reader_recovery_latest": {
     "run_id": 52793530367,
@@ -178,5 +169,27 @@
     "requests_after_failure": 0,
     "public_changes": 0,
     "new_secret_generated": false
+  },
+  "license_egress": {
+    "status": "SOURCE_VALIDATED_OWNER_ROOT_EXECUTION_PENDING",
+    "source": {
+      "repository": "XandXander/aeroventa",
+      "branch": "aeroventa/hiend-seo-owner-recovery-2026-10-13",
+      "commit": "004e194541b82577217fb4710c4e2287836a0588",
+      "path": "scripts/admin/pr12-cms-license-egress.py",
+      "sha256": "25fd986c25d5a7dc209a26a57da97f1fec7a9664ca5a596e41b611112f414d6e",
+      "immutable_readback_exact": true
+    },
+    "ci": {
+      "ci_run": 52969237995,
+      "result": "PASS",
+      "scope": "source regression, exact rollback/drift refusal with Docker mocked; actual Linux nft --check syntax validation",
+      "initial_run": 52968916381,
+      "initial_failure": "Missing terminator in nft test fixture; corrected before final validation. Not a VPS run.",
+      "production_acceptance": false
+    },
+    "root_plan": "docs/recovery/BUILD4_CMS_LICENSE_EGRESS_PLAN_20261231.json",
+    "root_mutation_performed": false,
+    "license_key_read": false
   }
 }
