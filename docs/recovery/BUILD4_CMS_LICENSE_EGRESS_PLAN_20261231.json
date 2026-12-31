@@ -1,6 +1,6 @@
 {
   "format": "AEROVENTA_BUILD4_CMS_LICENSE_EGRESS_PLAN_V6",
-  "status": "V5_STOP_CURRENT_ENDPOINT_V6_CORRECTED_NOT_INSTALLED",
+  "status": "CMS_LICENSE_EGRESS_READY_OWNER_ACTIVATION_PENDING",
   "owner_scope": "Permanent egress only for existing wo-cms to mandatory Directus12.1.1 licensing/telemetry; correct PUBLIC_URL; no key in command; preserve other services and fail-closed isolation",
   "verified_inputs": [
     {
@@ -103,8 +103,17 @@
     "scope": "Stop only replacement CMS and refresh timer, preserve all layers; restore old name/restart, original native/nft/proxy bytes/modes, start/prove old backend, narrowly reset/start exact CMS socket/service and prove private pong, restore original unit files/remove only owned helper/drop-in. Preserve original+rollback error separately on any failure. No Docker/Traefik/neighbor restart.",
     "no_unrelated_deletion": true
   },
+  "actual_v6_ready": {
+    "source_commit": "058267fe83c70d89a373733a765503b124ef33b7",
+    "sha256": "c6429414f2ad0da2c94461db276e7a242910f11f7158d1c6ca8b7f641c1bbdcf",
+    "checkpoint": "/srv/recovery/evidence/av-cms-license-v6-20261231T202257Z-6g94265m",
+    "result": "CMS_LICENSE_EGRESS_READY_OWNER_ACTIVATION_PENDING",
+    "original_private_access_recovered": true,
+    "reader_restored": false,
+    "license_key_read": false,
+    "rollback": "python3 -I -B /srv/recovery/evidence/av-cms-license-v6-20261231T202257Z-6g94265m/maintenance.py rollback"
+  },
   "still_open": [
-    "Owner root execution/readback",
     "Owner private OIG activation after correct PUBLIC_URL",
     "single existing9 READ recovery and negative scope/media checks",
     "exact private Astro responsive preview and ordinary editor workflow",
