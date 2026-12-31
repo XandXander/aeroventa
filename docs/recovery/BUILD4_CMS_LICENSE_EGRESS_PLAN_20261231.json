@@ -1,6 +1,6 @@
 {
-  "format": "AEROVENTA_BUILD4_CMS_LICENSE_EGRESS_PLAN_V1",
-  "status": "SOURCE_VALIDATED_OWNER_ROOT_EXECUTION_PENDING",
+  "format": "AEROVENTA_BUILD4_CMS_LICENSE_EGRESS_PLAN_V2",
+  "status": "CORRECTED_SOURCE_VALIDATED_OWNER_ROOT_EXECUTION_PENDING",
   "owner_scope": "Permanent egress only for existing wo-cms to mandatory Directus12.1.1 licensing/telemetry; correct PUBLIC_URL; no key in command; preserve other services and fail-closed isolation",
   "verified_inputs": [
     {
@@ -13,7 +13,7 @@
       "path": "/root/WO_DEPLOY_NATIVE.py",
       "library_file_id": "libfile_5a5a8ef6945c8191bbc59badba3d5599",
       "sha256": "6d10ed83220839d20bf2375790618abdd38abf64c37530587aad39bf12362679",
-      "planned_after_sha256": "5edafaa7f3b9cbcf5073fe6ab899607c73e9992e278f2d3ac53082a0ea220926"
+      "planned_after_sha256": "b9e224458640a8ab39e795c54d49362a20fb0d77f0519c1b4e1c9e306d90276a"
     },
     {
       "path": "/etc/wo-recovery-v2/web-out.nft",
@@ -24,17 +24,15 @@
   "source": {
     "repository": "XandXander/aeroventa",
     "branch": "aeroventa/hiend-seo-owner-recovery-2026-10-13",
-    "commit": "004e194541b82577217fb4710c4e2287836a0588",
+    "commit": "8588ed0261ac4aa8872500c4b7b28c216021e7b3",
     "path": "scripts/admin/pr12-cms-license-egress.py",
-    "sha256": "25fd986c25d5a7dc209a26a57da97f1fec7a9664ca5a596e41b611112f414d6e",
+    "sha256": "0cdc3f383402b74f95cf328bc862698003e6fb31cd8e463d8294cccbdd26e9d7",
     "immutable_readback_exact": true
   },
   "proof": {
-    "ci_run": 52969237995,
-    "result": "PASS",
-    "scope": "source regression, exact rollback/drift refusal with Docker mocked; actual Linux nft --check syntax validation",
-    "initial_run": 52968916381,
-    "initial_failure": "Missing terminator in nft test fixture; corrected before final validation. Not a VPS run.",
+    "ci_run": 52973113745,
+    "result": "ALL_VALIDATION_STEPS_SUCCESS",
+    "scope": "Exact capability preservation, generated-file SHA+metadata and tamper refusal, actual systemd-analyze acyclic/cyclic graph checks without starting units, mocked snapshot rollback and external drift refusal, actual Linux nft --check; NOT live acceptance",
     "production_acceptance": false
   },
   "design": {
@@ -67,7 +65,7 @@
     },
     "layer2": "Separate bridge-family forward deny for CMS MAC in both directions; all EtherTypes, before existing same-bridge return",
     "layer3": "CMS-specific HTTPS/DNS allow and unconditional CMS deny before original inet same-bridge/established allowances; existing rules retained",
-    "caps": "Drop NET_RAW and NET_ADMIN for CMS only; preserve non-root user",
+    "caps": "Preserve EXACT live CapAdd, CapDrop, SecurityOpt and all other HostConfig except approved DNS/bind reproduction; validate existing nine-cap bounding scope and no NET_RAW/NET_ADMIN; compare /proc/1/status before and after; no new capabilities.",
     "cms_config": {
       "PUBLIC_URL": "https://cms.aeroventa.ru",
       "TELEMETRY": true,
@@ -76,25 +74,26 @@
         "1.1.1.1"
       ]
     },
-    "container": "Replace only wo-cms using exact current image ID and mounts; preserve old container with restart=no for rollback; refuse unpreserved writable-layer content",
+    "container": "Locally docker commit --pause the entire existing writable layer, verify original RootFS prefix, create actual stopped replacement from immutable snapshot image with same existing uploads volume and profile; verify changed regular-file SHA/size/mode/uid/gid before switch; refuse stale PM2 pids/sockets rather than delete; keep original container and original image unchanged for rollback. No image push.",
     "guard": "Keep original expected WAN members; add only exact CMS identity/profile after accepted root-owned receipt, fixed endpoint and kernel/file guards; do not edit historical initial-install guard in WO_DEPLOY.py",
-    "persistence": "Use existing firewall startup loader only if enabled, Before=docker.service and required by docker.service. Otherwise STOP before mutation; no speculative weakening of boot ordering.",
+    "persistence": "Stage REAL loaded docker/firewall unit fragments and effective drop-ins plus only proposed docker.service.d/80-wo-cms-firewall.conf; systemd-analyze verify must pass before config mutation. Drop-in Requires=wo-recovery-network.service + After=wo-recovery-network.service; existing firewall Before Docker preserved. daemon-reload ONLY; Docker PID and activation timestamp must stay unchanged; no Docker restart or reboot. An inactive completed oneshot is not incorrectly treated as failure.",
     "added_files": [
       "/usr/local/sbin/wo-cms-license-egress",
       "/etc/systemd/system/wo-cms-license-refresh.service",
       "/etc/systemd/system/wo-cms-license-refresh.timer",
-      "/srv/recovery/evidence/wo-cms-license-egress.json"
+      "/srv/recovery/evidence/wo-cms-license-egress.json",
+      "/etc/systemd/system/docker.service.d/80-wo-cms-firewall.conf"
     ]
   },
   "root_execution": {
     "method": "Existing Owner root Moba session; HTTPS immutable source + local SHA check + python3 -I -B apply",
-    "prewrite": "Exact live guards/SHA/profile/network/boot checks; verified private backup and printed native/firewall/config diff",
+    "prewrite": "Exact supplied source and live SHA guards; actual writable layer inventory/caps/bounds, networks/peers/IPAM/endpoint availability, env/profile, Engine payload, REAL systemd dependency graph and nft syntax before system config write. Root-only backup, exact native/nft/config/drop-in diff and rollback command. Snapshot created locally and file-verified in stopped actual replacement before CMS switch.",
     "success": "CMS_LICENSE_EGRESS_READY_OWNER_ACTIVATION_PENDING",
-    "checks_after": "same image/mounts; exact CMS profile/IP/MAC; existing WAN peers same IDs/StartedAt/config hashes; private Unix ping; verified HTTPS to both services; blocked unrelated HTTPS, host and WAN-peer connection"
+    "checks_after": "Snapshot identity/lineage, same mounts/cap config and capability status; Docker daemon unchanged; exact CMS profile/IP/MAC and dependency readback; four existing WAN peers same IDs/StartedAt/config; private Unix ping; required-host TLS and negative unrelated/host/WAN-peer egress."
   },
   "rollback": {
     "command": "Printed exact checkpoint maintenance.py rollback; helper SHA checked; external file drift refused",
-    "scope": "Stop only new CMS; restore original container/name/restart policy; original native guard and nft bytes/modes; remove only exact operation-owned refresh unit files; preserve checkpoint and retained container",
+    "scope": "Stop only replacement CMS and disable its restart; restore retained original container/name/restart policy and original native/nft bytes/modes; remove only exact operation-owned refresh units AND dependency drop-in, daemon-reload without Docker restart. Preserve snapshot/checkpoint/original image and uploads volume; refuse unrelated file drift.",
     "no_unrelated_deletion": true
   },
   "still_open": [
@@ -104,5 +103,18 @@
     "exact private Astro responsive preview and ordinary editor workflow",
     "separately approved one-URL release/readback and artifact+CMS/photo/order rollback"
   ],
-  "cleanup": "Only after actual editor acceptance; purpose/dependency/recovery verification for each /root candidate; no cleanup done"
+  "cleanup": "Only after actual editor acceptance; purpose/dependency/recovery verification for each /root candidate; no cleanup done",
+  "superseded": {
+    "commit": "004e194541b82577217fb4710c4e2287836a0588",
+    "sha256": "25fd986c25d5a7dc209a26a57da97f1fec7a9664ca5a596e41b611112f414d6e",
+    "ci_run": 52969237995,
+    "actual_owner_result": "STOP CMS_WRITABLE_LAYER_REQUIRES_PRESERVATION",
+    "checkpoint_or_runtime_mutation": false,
+    "do_not_rerun": true,
+    "confirmed_additional_blockers": [
+      "Explicit nine CapAdd values must be preserved; old helper required none",
+      "Firewall Before Docker exists but Requires dependency absent"
+    ]
+  },
+  "owner_latest_authorization": "Fix all three confirmed obstacles together; preserve writable layer/capabilities/isolation, add fail-closed native firewall dependency only after real-unit cycle check, exact backup+rollback, check remaining conditions before mutation; no repeated diagnostics or source request."
 }
