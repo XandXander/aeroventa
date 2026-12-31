@@ -12,7 +12,7 @@ except RuntimeError:pass
 old='''add table inet wo_web_out
 flush table inet wo_web_out
 table inet wo_web_out {
- chain input { type filter hook input priority -15; policy accept; iifname "wo-web0" counter drop }
+ chain input { type filter hook input priority -15; policy accept; iifname "wo-web0" counter drop; }
  chain forward {
   type filter hook forward priority -15; policy accept;
   iifname "wo-web0" oifname "wo-web0" return
