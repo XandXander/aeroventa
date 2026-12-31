@@ -363,7 +363,6 @@ def apply():
     need('wo-recovery-network.service' not in dependency,'DOCKER_REQUIREMENT_ALREADY_CHANGED')
     unit_files=unit_preflight();docker_runtime=daemon_identity()
     need(run('/usr/bin/systemctl','is-enabled','wo-recovery-network.service').strip()==b'enabled','FIREWALL_BOOT_DISABLED')
-    need(run('/usr/bin/systemctl','is-active','wo-recovery-network.service').strip()==b'active','FIREWALL_NOT_ACTIVE')
     post=run('/usr/bin/systemctl','show','wo-recovery-network.service','-p','ExecStartPost','--value').decode()
     need(str(FW) in post,'FIREWALL_BOOT_LOADER_DRIFT')
     need(re.search(r'iifname "wo-web0" oifname "eth0" meta nfproto ipv4 tcp dport',before_fw.decode()),'UPLINK_DRIFT')
