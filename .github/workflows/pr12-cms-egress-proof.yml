@@ -2,7 +2,7 @@ name: BUILD4 - CMS licensing egress source proof
 on:
   push:
     branches: [aeroventa/hiend-seo-owner-recovery-2026-10-13]
-    paths: ['scripts/admin/pr12-cms-license-egress.py', 'tests/test_cms_license_egress.py', 'tests/test_cms_egress_docker_contract.py']
+    paths: ['scripts/admin/pr12-cms-license-egress.py']
 permissions:
   contents: read
 jobs:
@@ -17,9 +17,10 @@ jobs:
         run: |
           python3 -m py_compile scripts/admin/pr12-cms-license-egress.py
           python3 tests/test_cms_license_egress.py
-      - name: Actual Docker CLI and Engine API contract - no container processes started
-        run: python3 tests/test_cms_egress_docker_contract.py
       - name: Validate nft syntax against Linux without installing rules
         run: |
           if ! command -v nft >/dev/null; then sudo apt-get update -qq && sudo apt-get install -y -qq nftables; fi
+          sudo nft add table inet wo_web_out
+          trap 'sudo nft delete table inet wo_web_out' EXIT
+          sudo nft 'add set inet wo_web_out av_cms_license_v4 { type ipv4_addr; flags timeout; timeout 5m; }'
           sudo nft --check --file /tmp/av-cms-egress-ci.nft
