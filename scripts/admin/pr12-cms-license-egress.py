@@ -144,7 +144,7 @@ def addresses():
         ips.update(found)
     need(0<len(ips)<=24,'LICENSE_ADDRESS_COUNT');return sorted(ips)
 def refresh():
-    s=load();need(s['phase']=='accepted','NOT_ACCEPTED')
+    s=load();need(s['phase'] in ('verifying','accepted'),'NOT_ACCEPTED')
     checked(HELPER,s['helper_sha']);checked(FW,s['fw_after_sha'])
     ips=addresses()
     script='flush set inet wo_web_out av_cms_license_v4\nadd element inet wo_web_out av_cms_license_v4 { '+', '.join(x+' timeout 5m' for x in ips)+' }\n'
@@ -481,25 +481,150 @@ def archive_history(s,raw,kind):
     else:atomic(p,raw)
     return {'path':str(p),'sha256':sha(raw)}
 
+def mac_text(value):
+    if value in (None,''):return ''
+    if isinstance(value,(bytes,bytearray)):value=value.decode()
+    text=str(value).strip().lower()
+    need(text=='' or re.fullmatch(r'(?:[0-9a-f]{2}:){5}[0-9a-f]{2}',text),'MAC_FORMAT')
+    return text
+
+def docker_root_dir():
+    info=json.loads(docker('info','--format','{{json .}}'))
+    root=Path(info['DockerRootDir'])
+    need(root.is_absolute() and root.resolve()==root and str(root).startswith('/var/lib/docker'),'DOCKER_ROOT_DIR')
+    return root
+
+def persisted_endpoint(cid,network):
+    # docker-v29.1.3 stores DesiredMacAddress separately; inspect omits it and STOP clears operational MAC.
+    need(re.fullmatch(r'[0-9a-f]{64}',cid),'CONTAINER_ID_FORMAT')
+    path=docker_root_dir()/'containers'/cid/'config.v2.json'
+    raw=checked(path)
+    data=json.loads(raw)
+    need(data.get('ID')==cid,'PERSISTED_CONTAINER_ID')
+    nets=((data.get('NetworkSettings') or {}).get('Networks') or {})
+    ep=nets.get(network) or {}
+    ipam=ep.get('IPAMConfig') if isinstance(ep.get('IPAMConfig'),dict) else {}
+    return {'DesiredMacAddress':mac_text(ep.get('DesiredMacAddress')),'IPAMConfig_IPv4Address':ipam.get('IPv4Address'),'GwPriority':ep.get('GwPriority'),'MacAddress':mac_text(ep.get('MacAddress')),'IPAddress':ep.get('IPAddress') or ''}
+
+def configured_wan_endpoint(cid,inspect_ep,mac):
+    persisted=persisted_endpoint(cid,WAN)
+    ipam=(inspect_ep.get('IPAMConfig') or {}) if isinstance(inspect_ep.get('IPAMConfig'),dict) else {}
+    mismatches=[]
+    if persisted['DesiredMacAddress']!=mac:mismatches.append('desired_mac')
+    if persisted['IPAMConfig_IPv4Address']!=IP:mismatches.append('persisted_ipam')
+    if inspect_ep.get('GwPriority')!=1:mismatches.append('inspect_gwpriority')
+    if ipam.get('IPv4Address')!=IP:mismatches.append('inspect_ipam')
+    if persisted['GwPriority'] not in (None,1) and persisted['GwPriority']!=1:mismatches.append('persisted_gwpriority')
+    need(not mismatches,'CURRENT_ENDPOINT '+','.join(mismatches))
+    return persisted
+
+def runtime_wan_endpoint(inspect_ep,mac):
+    mismatches=[]
+    if inspect_ep.get('IPAddress')!=IP:mismatches.append('runtime_ip')
+    if mac_text(inspect_ep.get('MacAddress'))!=mac:mismatches.append('runtime_mac')
+    if inspect_ep.get('GwPriority')!=1:mismatches.append('runtime_gwpriority')
+    need(not mismatches,'RUNTIME_ENDPOINT '+','.join(mismatches))
+
+def prove_proxy_namespace(cms):
+    pid=cms['State']['Pid'];need(isinstance(pid,int) and pid>1,'CMS_NAMESPACE_PID')
+    proxy=run('/usr/bin/systemctl','show','wo-directus.service','-p','MainPID','--value').decode().strip()
+    need(proxy.isdigit() and int(proxy)>1,'PROXY_MAINPID')
+    cms_ns=Path('/proc/'+str(pid)+'/ns/net').stat().st_ino
+    proxy_ns=Path('/proc/'+proxy+'/ns/net').stat().st_ino
+    host_ns=Path('/proc/1/ns/net').stat().st_ino
+    need(cms_ns==proxy_ns and cms_ns!=host_ns,'PROXY_NAMESPACE_INODE')
+
+def original_backend():
+    old=inspect('wo-cms')
+    need(old['Id'].startswith('095c3f4bc4dc') and old['Name']=='/wo-cms' and old['State']['Running'] and not old['State'].get('Paused'),'ORIGINAL_IDENTITY')
+    need(old['Config']['Image']=='directus/directus:12.1.1' and set(old['NetworkSettings']['Networks'])=={NET} and not old['HostConfig']['Privileged'] and not old['HostConfig']['PortBindings'],'ORIGINAL_PROFILE')
+    need({m['Destination'] for m in old['Mounts']}=={'/directus/uploads'},'ORIGINAL_MOUNTS')
+    checked(SOCKET_HELPER,SOCKET_HELPER_SHA)
+    backend_ping(old['Id']);return old
+
+def complete_owned_rollback_tail(previous):
+    # Finish only matching leftover V4 files/units. Do not replay a completed rollback.
+    point=Path(previous['checkpoint'])
+    need(point.resolve()==point and point.parent==BASE,'PRIOR_CHECKPOINT_SCOPE')
+    for path,name in ((FW,'firewall.before'),(NATIVE,'native.before')):
+        before=checked(point/name)
+        current=checked(path)
+        allowed={sha(before)}
+        if previous.get('fw_after_sha') and path==FW:allowed.add(previous['fw_after_sha'])
+        if previous.get('native_after_sha') and path==NATIVE:allowed.add(previous['native_after_sha'])
+        need(sha(current) in allowed,'RECOVERY_EXTERNAL_FILE_DRIFT')
+        if current!=before:atomic(path,before,stat.S_IMODE(path.stat().st_mode))
+    if sha(checked(FW))!=FW_SHA:atomic(FW,checked(point/'firewall.before'),stat.S_IMODE(FW.stat().st_mode))
+    run('/usr/sbin/nft','-f',str(FW))
+    p=subprocess.run(['/usr/sbin/nft','list','table','bridge','av_cms_isolation'],stdout=subprocess.DEVNULL,stderr=subprocess.DEVNULL)
+    if p.returncode==0:run('/usr/sbin/nft','delete','table','bridge','av_cms_isolation')
+    checked(SOCKET_HELPER,SOCKET_HELPER_SHA)
+    for path,data in ((SVC,SERVICE),(TIMER,TIMING),(BOOT,BOOT_TEXT)):
+        if path.exists():
+            need(checked(path)==data,'RECOVERY_OWNED_UNIT_DRIFT')
+            if path==TIMER:run('/usr/bin/systemctl','disable','--now',TIMER.name)
+            path.unlink()
+    if HELPER.exists():
+        if previous.get('helper_sha'):checked(HELPER,previous['helper_sha'])
+        HELPER.unlink()
+    run('/usr/bin/systemctl','daemon-reload')
+
+def recover_original_access(previous,raw):
+    mark('recovery.original_backend')
+    old=original_backend()
+    if previous.get('old',{}).get('Id'):need(old['Id']==previous['old']['Id'],'ORIGINAL_ID_DRIFT')
+    if previous.get('phase')=='failed':
+        mark('recovery.rollback_tail')
+        complete_owned_rollback_tail(previous)
+        old=original_backend()
+    mark('recovery.private_socket')
+    reset_cms_proxy({'socket_helper_sha':SOCKET_HELPER_SHA});wait_ping();prove_proxy_namespace(inspect('wo-cms'))
+    if previous.get('phase')=='failed':
+        previous['original_access_recovered']=True
+        previous['recovery_history']=archive_history(previous,raw,'failed_original')
+        previous['phase']='rolled_back'
+        record(previous)
+        archive_history(previous,checked(STATE),'rolled_back')
+        print('CMS_ORIGINAL_PRIVATE_ACCESS_RESTORED',flush=True)
+    else:
+        print('CMS_ORIGINAL_PRIVATE_ACCESS_PROVEN',flush=True)
+    return old
+
+def refresh_restricted():
+    run('/usr/bin/systemctl','start','wo-cms-license-refresh.service')
+    result=run('/usr/bin/systemctl','show','wo-cms-license-refresh.service','-p','Result','-p','ExecMainStatus','--value').decode().splitlines()
+    need(len(result)>=2 and result[0]=='success' and result[1]=='0','REFRESH_SERVICE_RESULT')
+    timer=run('/usr/bin/systemctl','show',TIMER.name,'-p','ActiveState','-p','SubState','-p','UnitFileState','-p','NextElapseUSecRealtime').decode()
+    need('ActiveState=active' in timer and 'UnitFileState=enabled' in timer and 'SubState=waiting' in timer,'REFRESH_TIMER_STATE')
+    need('NextElapseUSecRealtime=' in timer and not timer.strip().endswith('NextElapseUSecRealtime=') and 'NextElapseUSecRealtime=0' not in timer,'REFRESH_TIMER_NEXT')
+    elems=json.loads(run('/usr/sbin/nft','-j','list','set','inet','wo_web_out','av_cms_license_v4'))
+    found=[]
+    for row in elems.get('nftables',[]):
+        payload=row.get('set') or row
+        for item in payload.get('elem') or []:
+            found.append(item)
+    need(found,'REFRESH_SET_EMPTY')
+    return {'service':result,'timer_waiting':True,'set_count':len(found)}
+
 def runtime_layer(d,point,label):
-    # Save the CURRENT writable layer; never rebuild a container/image or restore it.
+    # Pause first so diff/archive/readback are contemporaneous; never rebuild a container/image.
     roots=('/directus/node_modules/.cache','/directus/node_modules/.directus','/home/node/.pm2','/tmp')
     parents={'/directus','/directus/node_modules','/home','/home/node'}
-    changes=[]
-    for row in docker('diff',d['Id']).decode().splitlines():
-        kind,_,path=row.partition(' ')
-        need(kind in ('A','C','D') and (kind=='C' and path in parents or any(path==r or path.startswith(r+'/') for r in roots)),'RUNTIME_LAYER_SCOPE_DRIFT')
-        changes.append({'kind':kind,'path':path})
-    need(len(changes)<=512,'RUNTIME_LAYER_SIZE_DRIFT')
-    need(d['GraphDriver']['Name']=='overlay2','RUNTIME_LAYER_DRIVER')
-    upper=Path(d['GraphDriver']['Data']['UpperDir'])
-    need(upper.is_absolute() and upper.resolve()==upper and upper.name=='diff' and str(upper).startswith('/var/lib/docker/100000.100000/overlay2/'),'RUNTIME_LAYER_PATH')
     target=point/(label+'.writable.tar')
-    paused=False;primary=None;cleanup=None
+    paused=False;primary=None;cleanup=None;changes=[]
     try:
-        if d['State']['Running']:
-            need(not d['State'].get('Paused'),'RUNTIME_ALREADY_PAUSED')
+        live=inspect(d['Id'])
+        if live['State']['Running']:
+            need(not live['State'].get('Paused'),'RUNTIME_ALREADY_PAUSED')
             docker('pause',d['Id']);paused=True
+        for row in docker('diff',d['Id']).decode().splitlines():
+            kind,_,path=row.partition(' ')
+            need(kind in ('A','C','D') and (kind=='C' and path in parents or any(path==r or path.startswith(r+'/') for r in roots)),'RUNTIME_LAYER_SCOPE_DRIFT')
+            changes.append({'kind':kind,'path':path})
+        need(len(changes)<=512,'RUNTIME_LAYER_SIZE_DRIFT')
+        need(live['GraphDriver']['Name']=='overlay2','RUNTIME_LAYER_DRIVER')
+        upper=Path(live['GraphDriver']['Data']['UpperDir'])
+        need(upper.is_absolute() and upper.resolve()==upper and upper.name=='diff' and str(upper).startswith('/var/lib/docker/100000.100000/overlay2/'),'RUNTIME_LAYER_PATH')
         run('/usr/bin/tar','--numeric-owner','--acls','--xattrs','--one-file-system','-cf',str(target),'-C',str(upper),'.',timeout=60)
     except BaseException as e:primary=e
     finally:
@@ -535,7 +660,7 @@ def approved_successor(d):
  path='/srv/recovery/evidence/wo-cms-license-egress.json'
  st=os.stat(path);assert not st.st_mode&0o077
  r=json.loads(trusted(path))
- assert r['format']=='AEROVENTA_CMS_EGRESS_V5' and r['phase'] in ('handover','verifying','accepted')
+ assert r['format']=='AEROVENTA_CMS_EGRESS_V6' and r['phase'] in ('handover','verifying','accepted')
  assert d['Id']==r['new_id'] and d['Image']==r['snapshot_image'] and fingerprint(d)==r['proxy_candidate_profile']
  assert digest(trusted('/usr/local/sbin/wo-directus'))==r['socket_helper_sha']
  # ProtectHome=yes deliberately hides /root in this private service.
@@ -580,7 +705,7 @@ def wait_ping():
 
 
 def preflight_current(s):
-    need(s['format'] in ('AEROVENTA_CMS_EGRESS_V4','AEROVENTA_CMS_EGRESS_V5') and s['phase']=='failed','FAILED_CHECKPOINT_REQUIRED')
+    need(s['format'] in ('AEROVENTA_CMS_EGRESS_V4','AEROVENTA_CMS_EGRESS_V5','AEROVENTA_CMS_EGRESS_V6') and s['phase'] in ('failed','rolled_back'),'RESUME_PHASE_REQUIRED')
     old=inspect(s['old']['Id']);d=inspect(s['new_id'])
     need(old['Name']=='/wo-cms' and old['State']['Running'] and not old['State'].get('Paused') and same_effective_profile(old,s['old']),'CURRENT_ORIGINAL_DRIFT')
     need(not d['State']['Running'] and d['Name']=='/wo-cms-reverted-'+s['tag'],'CURRENT_CANDIDATE_DRIFT')
@@ -595,7 +720,8 @@ def preflight_current(s):
     need(mount_list(d)==mount_list(old),'CURRENT_MOUNTS')
     need(set(old['NetworkSettings']['Networks'])=={NET} and set(d['NetworkSettings']['Networks'])=={NET,WAN},'CURRENT_NETWORKS')
     ep=d['NetworkSettings']['Networks'][WAN]
-    need(ep.get('GwPriority')==1 and ep['IPAMConfig']['IPv4Address']==IP and ep['MacAddress']==s['wan_mac'],'CURRENT_ENDPOINT')
+    # Stopped inspect MAC is operational and may be empty on Docker 29.1.3; configured identity is DesiredMacAddress.
+    configured_wan_endpoint(d['Id'],ep,s['wan_mac'])
     need(peers()==s['peers'],'CURRENT_OTHER_CONTAINERS_CHANGED')
     for path,name in ((FW,'firewall.before'),(NATIVE,'native.before')):
         need(checked(path)==checked(Path(s['checkpoint'])/name),'CURRENT_BASELINE_FILES')
@@ -636,7 +762,7 @@ def rollback(s):
         need(old['Id'] in s.get('pause_attempted',[]),'ROLLBACK_UNEXPECTED_PAUSE');docker('unpause',old['Id'])
     if not original_state['Running']:docker('start',old['Id'])
     mark('rollback.original_backend',s);backend_ping(old['Id'])
-    mark('rollback.private_socket',s);reset_cms_proxy({'socket_helper_sha':SOCKET_HELPER_SHA});wait_ping()
+    mark('rollback.private_socket',s);reset_cms_proxy({'socket_helper_sha':SOCKET_HELPER_SHA});wait_ping();prove_proxy_namespace(inspect(old['Id']))
     need(same_effective_profile(inspect(old['Id']),s['old']),'ROLLBACK_ORIGINAL_PROFILE')
     need(peers()==s['peers'],'ROLLBACK_PEER_DRIFT')
     for path,data in ((SVC,SERVICE),(TIMER,TIMING),(BOOT,BOOT_TEXT)):
@@ -652,29 +778,32 @@ def rollback(s):
 def apply(resume=False):
     need(resume,'RESUME_ONLY');mark('recovery.preflight')
     raw=checked(STATE);previous=json.loads(raw)
-    old,d,image=preflight_current(previous)
+    need(previous.get('format') in ('AEROVENTA_CMS_EGRESS_V4','AEROVENTA_CMS_EGRESS_V5','AEROVENTA_CMS_EGRESS_V6') and previous.get('phase') in ('failed','rolled_back'),'RESUME_PHASE_REQUIRED')
     prior_point=Path(previous['checkpoint'])
     need(prior_point.resolve()==prior_point and prior_point.parent==BASE,'PRIOR_CHECKPOINT_SCOPE')
     checked(prior_point/'maintenance.py',previous['helper_sha'])
     checked(Path('/etc/systemd/system/wo-directus.service'),'0de0108ac52ed70dcd4718e6ea861584160cb7588194ce4c18ec20cd1c5ccb16')
     checked(Path('/etc/systemd/system/wo-directus.socket'),'8f95735e5a01a5318cf0f7087c76781598e0e624b78a37494a4948fed3530394')
+    daemon_before=daemon_identity()
+    previous['original_error']=previous.get('original_error') or {'stage':'private_proxy.activation','type':'AssertionError','unit':'wo-directus.service','returncode':1,'source_line':8,'utc':'2026-12-31T17:33:28Z','evidence':'Owner primary journal; literal image predicate'}
+    try:recover_original_access(previous,raw)
+    except BaseException as e:
+        previous['phase']='failed';previous['rollback_error']=safe_error(e);record(previous)
+        print(json.dumps({'state':'CMS_ORIGINAL_ACCESS_RECOVERY_FAILED','original_error':previous['original_error'],'rollback_error':previous['rollback_error']}),flush=True);raise
+    need(daemon_identity()==daemon_before,'DOCKER_DAEMON_CHANGED_DURING_RECOVERY')
+    previous=json.loads(checked(STATE))
+    try:
+        mark('preflight.candidate_handover')
+        old,d,image=preflight_current(previous)
+    except BaseException as e:
+        print(json.dumps({'state':'CMS_ORIGINAL_PRIVATE_ACCESS_RESTORED_HANDOVER_BLOCKED','guard':str(e) if isinstance(e,RuntimeError) else type(e).__name__,'original_private_access_recovered':True}),flush=True)
+        raise
     before_proxy=checked(SOCKET_HELPER,SOCKET_HELPER_SHA);new_proxy=build_proxy(before_proxy)
-    # ALL planned source transformations and original/candidate identity are checked
-    # before even completing the interrupted rollback.
     before_fw=checked(FW,FW_SHA);before_native=checked(NATIVE,NATIVE_SHA)
     new_fw=firewall(before_fw.decode(),previous['wan_mac']).encode()
     new_native=native_patch(before_native.decode()).encode()
     run('/usr/sbin/nft','-c','-f','-',data=new_fw)
-    unit_files=unit_preflight();daemon_before=daemon_identity()
-    failed_history=archive_history(previous,raw,'failed_original')
-    previous['original_error']={'stage':'private_proxy.activation','type':'AssertionError','unit':'wo-directus.service','returncode':1,'source_line':8,'utc':'2026-12-31T17:33:28Z','evidence':'Owner primary journal; literal image predicate'}
-    previous['failed_history']=failed_history
-    try:rollback(previous)
-    except BaseException as e:
-        previous['phase']='failed';previous['rollback_error']=safe_error(e);record(previous)
-        print(json.dumps({'state':'CMS_RECOVERY_FAILED','original_error':previous['original_error'],'rollback_error':previous['rollback_error']}),flush=True);raise
-    # Original private access is now actually restored, not inferred from running.
-    need(daemon_identity()==daemon_before,'DOCKER_DAEMON_CHANGED_DURING_RECOVERY')
+    unit_files=unit_preflight()
     mark('preflight.resumed_artifacts')
     old=inspect('wo-cms');d=inspect(previous['new_id'])
     compare=copy.deepcopy(old);compare['HostConfig']['RestartPolicy']={'Name':'no','MaximumRetryCount':0}
@@ -687,10 +816,9 @@ def apply(resume=False):
     need({v['Name'] for v in wan['Containers'].values()}==PEERS and not wan['Internal'] and not wan.get('EnableIPv6'),'RETAINED_WAN_PEERS')
     need(wan['IPAM']['Config'][0]['Subnet']=='172.19.0.0/16' and wan['Options']['com.docker.network.bridge.name']==BRIDGE,'RETAINED_WAN_PROFILE')
     need(all(v['IPv4Address'].split('/')[0]!=IP for v in wan['Containers'].values()),'RETAINED_IP_OCCUPIED')
-    # Fresh addresses are required for the existing expiring destination set.
     resolved=addresses()
-    point=Path(tempfile.mkdtemp(prefix='av-cms-license-v5-'+datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%SZ')+'-',dir=BASE));point.chmod(0o700)
-    s={'format':'AEROVENTA_CMS_EGRESS_V5','phase':'preparing','checkpoint':str(point),'tag':previous['tag'],'old':old,'new_id':d['Id'],'snapshot_image':image['Id'],'snapshot_layers':image['RootFS']['Layers'],'main_sha':MAIN_SHA,'native_after_sha':sha(new_native),'fw_after_sha':sha(new_fw),'helper_sha':sha(Path(__file__).read_bytes()),'socket_helper_sha':sha(new_proxy),'proxy_before':str(point/'proxy.before'),'proxy_mode':stat.S_IMODE(SOCKET_HELPER.stat().st_mode),'boot_sha':sha(BOOT_TEXT),'wan_ip':IP,'wan_mac':previous['wan_mac'],'caps_status':caps,'id_maps':maps,'unit_files':unit_files,'docker_runtime':daemon_before,'docker_version':version,'peers':peer_state,'configuration_started':False,'previous_operation':preserve_receipt({'data':previous,'raw':checked(STATE)}),'modes':{str(p):stat.S_IMODE(p.stat().st_mode) for p in (FW,NATIVE)}}
+    point=Path(tempfile.mkdtemp(prefix='av-cms-license-v6-'+datetime.datetime.now(datetime.timezone.utc).strftime('%Y%m%dT%H%M%SZ')+'-',dir=BASE));point.chmod(0o700)
+    s={'format':'AEROVENTA_CMS_EGRESS_V6','phase':'preparing','checkpoint':str(point),'tag':previous['tag'],'old':old,'new_id':d['Id'],'snapshot_image':image['Id'],'snapshot_layers':image['RootFS']['Layers'],'main_sha':MAIN_SHA,'native_after_sha':sha(new_native),'fw_after_sha':sha(new_fw),'helper_sha':sha(Path(__file__).read_bytes()),'socket_helper_sha':sha(new_proxy),'proxy_before':str(point/'proxy.before'),'proxy_mode':stat.S_IMODE(SOCKET_HELPER.stat().st_mode),'boot_sha':sha(BOOT_TEXT),'wan_ip':IP,'wan_mac':previous['wan_mac'],'caps_status':caps,'id_maps':maps,'unit_files':unit_files,'docker_runtime':daemon_before,'docker_version':version,'peers':peer_state,'configuration_started':False,'previous_operation':preserve_receipt({'data':previous,'raw':checked(STATE)}),'modes':{str(p):stat.S_IMODE(p.stat().st_mode) for p in (FW,NATIVE)}}
     for name,data in (('firewall.before',before_fw),('native.before',before_native),('main.before',checked(MAIN,MAIN_SHA)),('proxy.before',before_proxy),('proxy.after',new_proxy),('firewall.after',new_fw),('native.after',new_native),('maintenance.py',Path(__file__).read_bytes()),('container.before.json',json.dumps(old).encode()),('candidate.before.json',json.dumps(d).encode())):atomic(point/name,data)
     record(s)
     try:
@@ -706,19 +834,29 @@ def apply(resume=False):
         run('/usr/bin/systemctl','daemon-reload');verify_units(s)
         mark('install.cms_isolation',s);atomic(FW,new_fw,s['modes'][str(FW)]);run('/usr/sbin/nft','-f',str(FW))
         run('/usr/sbin/nft','-f','-',data=('add element inet wo_web_out av_cms_license_v4 { '+', '.join(x+' timeout 5m' for x in resolved)+' }\n').encode())
+        for family,table,marker in [('inet','wo_web_out','av-cms-egress-deny'),('bridge','av_cms_isolation','av-cms-lateral-deny')]:
+            j=json.loads(run('/usr/sbin/nft','-j','list','table',family,table))['nftables'];need(any(x.get('rule',{}).get('comment')==marker for x in j),'PRESTART_KERNEL_GUARD')
         atomic(NATIVE,new_native,s['modes'][str(NATIVE)]);atomic(SOCKET_HELPER,new_proxy,s['proxy_mode'])
         atomic(HELPER,Path(__file__).read_bytes());atomic(SVC,SERVICE,0o644);atomic(TIMER,TIMING,0o644)
         mark('switch.restart_policy',s);docker('update','--restart='+restart_argument(old['HostConfig']['RestartPolicy']),d['Id'])
         live_candidate=inspect(d['Id']);validate_payload(old,{'HostConfig':live_candidate['HostConfig'],'Env':live_candidate['Config']['Env']},created=True)
+        configured_wan_endpoint(d['Id'],live_candidate['NetworkSettings']['Networks'][WAN],s['wan_mac'])
         mark('switch.original_stop',s);docker('update','--restart=no',old['Id']);docker('stop','--timeout','20',old['Id'])
         docker('rename',old['Id'],'wo-cms-before-license-'+s['tag']);docker('rename',d['Id'],'wo-cms')
-        mark('switch.candidate_start',s);docker('start',d['Id']);backend_ping(d['Id'])
+        mark('switch.candidate_start',s);docker('start',d['Id'])
+        started=inspect(d['Id']);need(started['State']['Running'] and set(started['NetworkSettings']['Networks'])=={NET,WAN},'CANDIDATE_START_NETWORKS')
+        runtime_wan_endpoint(started['NetworkSettings']['Networks'][WAN],s['wan_mac'])
+        need(peers()==peer_state,'POSTSTART_PEER_DRIFT')
+        for family,table,marker in [('inet','wo_web_out','av-cms-egress-deny'),('bridge','av_cms_isolation','av-cms-lateral-deny')]:
+            j=json.loads(run('/usr/sbin/nft','-j','list','table',family,table))['nftables'];need(any(x.get('rule',{}).get('comment')==marker for x in j),'POSTSTART_KERNEL_GUARD')
+        backend_ping(d['Id'])
         s['proxy_candidate_profile']=profile(inspect('wo-cms'));s['profile_hash']=s['proxy_candidate_profile'];s['phase']='handover';mark('switch.private_namespace',s)
-        reset_cms_proxy(s);wait_ping()
+        reset_cms_proxy(s);wait_ping();prove_proxy_namespace(inspect('wo-cms'))
         s['phase']='verifying';mark('verify.network_and_identity',s);verify(s,probes=True)
-        s['phase']='accepted';mark('install.refresh_timer',s)
-        run('/usr/bin/systemctl','daemon-reload');run('/usr/bin/systemctl','enable','--now',TIMER.name);refresh();verify(s)
-        mark('ready.owner_oig',s)
+        mark('install.refresh_timer',s)
+        run('/usr/bin/systemctl','daemon-reload');run('/usr/bin/systemctl','enable','--now',TIMER.name)
+        s['refresh_proof']=refresh_restricted();record(s);verify(s)
+        s['phase']='accepted';mark('ready.owner_oig',s)
         print(json.dumps({'state':'CMS_LICENSE_EGRESS_READY_OWNER_ACTIVATION_PENDING','checkpoint':str(point),'existing_candidate_reused':True,'new_containers':0,'new_images':0,'original_private_access_recovered':True,'current_layers_backed_up':True,'proxy_guards_exact_successor_only':True,'adjacent_services_unchanged':True,'license_key_read':False,'reader_restored':False}),flush=True)
     except BaseException as original:
         finish_failure(s,original)

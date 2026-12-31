@@ -20,6 +20,10 @@ $rows=avReaderPermissions();check(count($rows)===9,'Scope count');$names=[];fore
 foreach(['requests','publication_jobs','directus_users','directus_roles','directus_policies','directus_permissions'] as $name)check(!in_array($name,$names,true),'Forbidden collection');
 $settings=array_values(array_filter($rows,fn($x)=>$x['collection']==='site_settings'))[0];check(!in_array('*',$settings['fields'],true)&&!in_array('analytics_config',$settings['fields'],true),'Settings secret scope');
 $files=array_values(array_filter($rows,fn($x)=>$x['collection']==='directus_files'))[0];check($files['permissions']['type']['_in']===['image/jpeg','image/png','image/webp','image/avif'],'Media scope');
+$normalized=avReaderExpectedNormalized();check(count($normalized)===9&&$normalized['directus_files']['permissions']['type']['_in']===['image/jpeg','image/png','image/webp','image/avif'],'Normalized exact READ contract');
+check(count(avReaderPositiveRoutes())===9&&str_contains(avReaderPositiveRoutes()['project_details'],'fields=id%2Ccontent_id%2Cgallery'),'Positive route fields');
+$src=file_get_contents(__DIR__.'/../admin/aeroventa-admin/public_html/reader-repair.php');
+check(str_contains($src,'fields=collection,action,fields,permissions')&&str_contains($src,'analytics_config')&&str_contains($src,'application/pdf'),'Exact permission and negative readback');
 // Standard JWT library: actual RSA signature, tamper denial, wrong-key denial.
 $key=openssl_pkey_new(['private_key_bits'=>2048,'private_key_type'=>OPENSSL_KEYTYPE_RSA]);check($key!==false,'RSA fixture key');openssl_pkey_export($key,$pem);$pub=openssl_pkey_get_details($key)['key'];
 $jwt=\Firebase\JWT\JWT::encode((array)$claims,$pem,'RS256');$verified=\Firebase\JWT\JWT::decode($jwt,new \Firebase\JWT\Key($pub,'RS256'));avGithubClaims($verified,$job,'build-reader-recovery');

@@ -166,7 +166,7 @@ exec(compile(functions,'proxy-guard-test','exec'),ns)
 cms=copy.deepcopy(retained);cms['State'].update(Running=True,Pid=123);cms['HostConfig'].update(Privileged=False,PortBindings={})
 cms['Config']['Labels']['com.work-online.recovery']='1';cms['Config']['Env'].append('DB_DATABASE=av_dec16')
 cms['NetworkSettings']['Networks'][m.WAN].update(IPAddress=m.IP)
-recipe={'format':'AEROVENTA_CMS_EGRESS_V5','phase':'handover','new_id':cms['Id'],'snapshot_image':cms['Image'],'proxy_candidate_profile':ns['fingerprint'](cms),'socket_helper_sha':m.sha(patched),'fw_after_sha':m.sha(b'policy'),'wan_ip':m.IP,'wan_mac':'02:ae:01:02:03:04'}
+recipe={'format':'AEROVENTA_CMS_EGRESS_V6','phase':'handover','new_id':cms['Id'],'snapshot_image':cms['Image'],'proxy_candidate_profile':ns['fingerprint'](cms),'socket_helper_sha':m.sha(patched),'fw_after_sha':m.sha(b'policy'),'wan_ip':m.IP,'wan_mac':'02:ae:01:02:03:04'}
 def trusted_fixture(path):
     if path.endswith('wo-cms-license-egress.json'):return json.dumps(recipe).encode()
     if path.endswith('wo-directus'):return patched
@@ -224,7 +224,7 @@ with tempfile.TemporaryDirectory() as td:
     def check_file(path,digest=None):
         b=path.read_bytes();m.need(digest is None or m.sha(b)==digest,'SHA');return b
     s={'snapshot_image':'preserved-image','phase':'accepted','checkpoint':str(point),'tag':'fixture','new_id':'new','old':old_c,'peers':{'unchanged':True},'fw_after_sha':m.sha(b'new firewall'),'native_after_sha':m.sha(b'new native'),'modes':{str(m.FW):0o600,str(m.NATIVE):0o600}}
-    with patch.object(m,'checked',side_effect=check_file),patch.object(m,'inspect',side_effect=fake_inspect),patch.object(m,'docker',side_effect=fake_docker),patch.object(m,'run',return_value=b''),patch.object(m,'private_ping'),patch.object(m,'wait_ping'),patch.object(m,'backend_ping'),patch.object(m,'reset_cms_proxy'),patch.object(m,'peers',return_value=s['peers']),patch.object(m.subprocess,'run') as process:
+    with patch.object(m,'checked',side_effect=check_file),patch.object(m,'inspect',side_effect=fake_inspect),patch.object(m,'docker',side_effect=fake_docker),patch.object(m,'run',return_value=b''),patch.object(m,'private_ping'),patch.object(m,'wait_ping'),patch.object(m,'backend_ping'),patch.object(m,'reset_cms_proxy'),patch.object(m,'prove_proxy_namespace'),patch.object(m,'peers',return_value=s['peers']),patch.object(m.subprocess,'run') as process:
         process.return_value.returncode=1
         m.FW.write_bytes(b'external update')
         try:m.rollback(s);raise AssertionError('External drift overwritten')
@@ -237,3 +237,38 @@ with tempfile.TemporaryDirectory() as td:
         assert any(x.read_bytes()==m.STATE.read_bytes() for x in point.glob('receipt.rolled_back.*.json'))
         assert not m.SVC.exists() and not m.TIMER.exists() and not m.BOOT.exists()
 print('CMS_EGRESS_SOURCE_PASS exact capabilities, preserved writable files, systemd cycle refusal, snapshot rollback, scoped guard, early L3 deny, all-ethernet L2 isolation, expiring destinations, exact rollback and drift refusal; Docker/root mocked, NOT production acceptance')
+# V6: actual preflight_current entry, configured vs runtime endpoint, phase-aware resume.
+mac='02:ae:01:02:03:04'
+stopped={'Id':'c'*64,'Name':'/wo-cms-reverted-'+prior_tag,'Image':'sha256:preserved','State':{'Running':False,'Paused':False},'Config':retained['Config'],'HostConfig':copy.deepcopy(retained['HostConfig']),'Mounts':copy.deepcopy(real_old['Mounts']),'NetworkSettings':{'Networks':{m.NET:{},m.WAN:{'GwPriority':1,'IPAMConfig':{'IPv4Address':m.IP},'MacAddress':''}}}}
+original_live=copy.deepcopy(real_old);original_live.update(Id='095c3f4bc4dc'+'0'*52,Name='/wo-cms',State={'Running':True,'Paused':False,'Pid':42})
+receipt={'format':'AEROVENTA_CMS_EGRESS_V4','phase':'failed','tag':prior_tag,'old':original_live,'new_id':stopped['Id'],'snapshot_image':'sha256:preserved','snapshot_layers':['base','kept'],'wan_mac':mac,'peers':{'unchanged':True},'checkpoint':'/srv/recovery/evidence/fixture'}
+persisted={'DesiredMacAddress':mac,'IPAMConfig_IPv4Address':m.IP,'GwPriority':1,'MacAddress':'','IPAddress':''}
+def inspect_current(name):
+    return original_live if name in (original_live['Id'],'wo-cms') else stopped
+with patch.object(m,'inspect',side_effect=inspect_current),patch.object(m,'image_info',side_effect=existing_image),patch.object(m,'same_effective_profile',return_value=True),patch.object(m,'validate_payload'),patch.object(m,'payload',return_value=pc),patch.object(m,'docker',return_value=b''),patch.object(m,'mount_list',return_value=[]),patch.object(m,'peers',return_value=receipt['peers']),patch.object(m,'checked',return_value=b'baseline'),patch.object(m,'engine_version',return_value={'Version':'29.1.3'}),patch.object(m,'persisted_endpoint',return_value=persisted),patch.object(m,'FW',Path('/tmp/fw')),patch.object(m,'NATIVE',Path('/tmp/native')):
+    old,cand,image=m.preflight_current(receipt)
+    assert cand['Id']==stopped['Id']
+    stopped['NetworkSettings']['Networks'][m.WAN]['MacAddress']=''
+    m.preflight_current(dict(receipt,phase='rolled_back'))
+    persisted['DesiredMacAddress']='02:ae:00:00:00:00'
+    try:m.preflight_current(receipt);raise AssertionError('Desired MAC drift accepted')
+    except RuntimeError as e:assert str(e).startswith('CURRENT_ENDPOINT') and 'desired_mac' in str(e)
+    persisted['DesiredMacAddress']=mac;persisted['IPAMConfig_IPv4Address']='172.19.255.1'
+    try:m.preflight_current(receipt);raise AssertionError('Persisted IPAM drift accepted')
+    except RuntimeError as e:assert 'persisted_ipam' in str(e)
+    persisted['IPAMConfig_IPv4Address']=m.IP
+    stopped['NetworkSettings']['Networks'][m.WAN]['GwPriority']=0
+    try:m.preflight_current(receipt);raise AssertionError('GwPriority drift accepted')
+    except RuntimeError as e:assert 'inspect_gwpriority' in str(e)
+    stopped['NetworkSettings']['Networks'][m.WAN]['GwPriority']=1
+    try:m.preflight_current(dict(receipt,phase='preparing'));raise AssertionError('Active phase resumed')
+    except RuntimeError as e:assert str(e)=='RESUME_PHASE_REQUIRED'
+m.runtime_wan_endpoint({'IPAddress':m.IP,'MacAddress':mac,'GwPriority':1},mac)
+try:m.runtime_wan_endpoint({'IPAddress':m.IP,'MacAddress':'','GwPriority':1},mac);raise AssertionError('Empty runtime MAC accepted')
+except RuntimeError as e:assert str(e).startswith('RUNTIME_ENDPOINT') and 'runtime_mac' in str(e)
+apply_src=P.read_text().split('def apply(',1)[1].split('def finish_failure',1)[0]
+assert apply_src.index('recover_original_access(')<apply_src.index('preflight_current(')
+assert 'create(' not in apply_src and 'snapshot_current(' not in apply_src
+layer_src=P.read_text().split('def runtime_layer',1)[1].split('def build_proxy',1)[0]
+assert layer_src.index("docker('pause'")<layer_src.index("docker('diff'")
+print('V6_PREFLIGHT_AND_RECOVERY_PASS stopped operational MAC ignored; desired/IPAM/GwPriority drift refused; failed and rolled_back resume; original recovery precedes candidate preflight; pause before diff')

@@ -16,6 +16,28 @@ function avReaderPermissions():array {
     $out=[];foreach($scope as $collection=>$fields)$out[]=['policy'=>AV_READER_POLICY,'collection'=>$collection,'action'=>'read','fields'=>$fields,
         'permissions'=>$collection==='directus_files'?['type'=>['_in'=>['image/jpeg','image/png','image/webp','image/avif']]]:new stdClass()];return $out;
 }
+function avReaderNormalizePermission(array $row):array {
+    $fields=$row['fields']??[];
+    if(is_string($fields))$fields=array_values(array_filter(array_map('trim',explode(',',$fields)),static fn($x)=>$x!==''));
+    if(!is_array($fields))$fields=[];
+    $fields=array_values($fields);sort($fields);
+    $perm=$row['permissions']??[];
+    if($perm instanceof stdClass)$perm=[];
+    if(!is_array($perm))$perm=[];
+    return ['collection'=>$row['collection']??null,'action'=>$row['action']??null,'fields'=>$fields,'permissions'=>$perm];
+}
+function avReaderExpectedNormalized():array {
+    $out=[];foreach(avReaderPermissions() as $row)$out[$row['collection']]=avReaderNormalizePermission($row);
+    ksort($out);return $out;
+}
+function avReaderPositiveRoutes():array {
+    $routes=[];
+    foreach(avReaderPermissions() as $row){
+        $collection=$row['collection'];$fields=implode(',',$row['fields']);
+        $root=$collection==='directus_files'?'/files':'/items/'.$collection;
+        $routes[$collection]=$root.'?'.http_build_query(['fields'=>$fields,'limit'=>1],'','&',PHP_QUERY_RFC3986);
+    }return $routes;
+}
 function avReaderRepairStatus():never {
     if(!ownerAdmin())respond(403,['error'=>'Настройка доступна владельцу']);
     $nonce=(string)($_SESSION['av_reader_repair_nonce']??'');
@@ -69,19 +91,23 @@ function avReaderRepairCallback(string $method):never {
         $permissions=$call('POST','/permissions',avReaderPermissions());
         foreach(($permissions['data']['data']??[]) as $p){if(isset($p['id']))$receipts[]=$p['id'];}
         $call('POST','/users',['id'=>AV_READER_USER,'first_name'=>'AEROVENTA Build Reader','status'=>'active','email'=>null,'password'=>null,'role'=>AV_READER_ROLE,'token'=>$token]);$created[]='/users/'.AV_READER_USER;
-        $read=cms('GET','/items/content?fields=id,title&limit=100',null,$token);$files=cms('GET','/files?fields=id&limit=100',null,$token);
+        $read=cms('GET','/items/content?fields=id,title&limit=100',null,$token);$files=cms('GET','/files?fields=id,type&limit=100',null,$token);
         if($read['status']!==200||!is_array($read['data']['data']??null)||count($read['data']['data'])<49||$files['status']!==200||count($files['data']['data']??[])<98)throw new RuntimeException('Reader required content/media access not confirmed');
-        foreach(['/users?fields=id&limit=1','/roles?fields=id&limit=1','/policies?fields=id&limit=1','/permissions?fields=id&limit=1','/items/requests?fields=id&limit=1','/items/publication_jobs?fields=id&limit=1'] as $route){if(cms('GET',$route,null,$token)['status']!==403)throw new RuntimeException('Reader forbidden collection was accessible');}
+        foreach(avReaderPositiveRoutes() as $collection=>$route){$one=cms('GET',$route,null,$token);if($one['status']!==200||!array_key_exists('data',$one['data']??[]))throw new RuntimeException('Reader required collection read not confirmed');}
+        foreach(['/users?fields=id&limit=1','/roles?fields=id&limit=1','/policies?fields=id&limit=1','/permissions?fields=id&limit=1','/items/requests?fields=id&limit=1','/items/publication_jobs?fields=id&limit=1','/items/site_settings?fields=analytics_config&limit=1'] as $route){if(cms('GET',$route,null,$token)['status']!==403)throw new RuntimeException('Reader forbidden collection was accessible');}
+        $pdf=cms('GET','/files?fields=id,type&filter[type][_eq]=application/pdf&limit=1',null,$token);
+        if(!(($pdf['status']===403)||($pdf['status']===200&&($pdf['data']['data']??null)==[])))throw new RuntimeException('Reader non-image media was accessible');
         $first=$read['data']['data'][0];
         // A same-value probe must be denied. No changed content is submitted.
         if(cms('PATCH','/items/content/'.rawurlencode($first['id']),['title'=>$first['title']],$token)['status']!==403)throw new RuntimeException('Reader write denial not confirmed');
-        $p=$call('GET','/permissions?filter[policy][_eq]='.AV_READER_POLICY.'&fields=id,collection,action&limit=100');
-        $actual=$p['data']['data']??[];if(count($actual)!==9||array_filter($actual,static fn($x)=>($x['action']??null)!=='read'))throw new RuntimeException('Reader scope readback mismatch');
+        $p=$call('GET','/permissions?filter[policy][_eq]='.AV_READER_POLICY.'&fields=collection,action,fields,permissions&limit=100');
+        $actual=[];foreach(($p['data']['data']??[]) as $row)$actual[$row['collection']??'']=avReaderNormalizePermission($row);
+        ksort($actual);if($actual!==avReaderExpectedNormalized())throw new RuntimeException('Reader scope readback mismatch');
         $user=$call('GET','/users/'.AV_READER_USER.'?fields=id,role.id,role.policies.policy.id,role.policies.policy.admin_access,role.policies.policy.app_access');
         if(($user['data']['data']['role']['id']??null)!==AV_READER_ROLE)throw new RuntimeException('Reader role mismatch');
         $policies=$user['data']['data']['role']['policies']??[];
         if(count($policies)!==1||($policies[0]['policy']['id']??null)!==AV_READER_POLICY||($policies[0]['policy']['admin_access']??null)!==false||($policies[0]['policy']['app_access']??null)!==false)throw new RuntimeException('Reader privileged policy detected');
-        $job['state']='COMPLETE';$job['verified']=['content_read'=>count($read['data']['data']),'images_read'=>count($files['data']['data']),'permission_rows'=>9,'write_denied'=>true,'users_roles_requests_jobs_denied'=>true,'studio_access'=>false,'new_secret_generated'=>false];
+        $job['state']='COMPLETE';$job['verified']=['content_read'=>count($read['data']['data']),'images_read'=>count($files['data']['data']),'permission_rows'=>9,'collections_verified'=>9,'fields_match'=>true,'mime_filter'=>true,'write_denied'=>true,'users_roles_requests_jobs_denied'=>true,'studio_access'=>false,'new_secret_generated'=>false];
         unset($job['owner_session']);$job['completed_at']=time();$job['created_ids']=$created;$job['permission_ids']=$receipts;avWritePrivateJson(avJobPath($nonce),$job);
         respond(200,['ok'=>true,'verified'=>$job['verified']]);
     }catch(Throwable $error){
