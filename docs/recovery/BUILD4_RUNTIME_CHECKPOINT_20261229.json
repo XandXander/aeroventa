@@ -66,7 +66,7 @@
     "tested_css_sha256": "8b80f197152f0e620e963647291b73abca833e6cd565e289892e7ce14c98c5e7"
   },
   "acceptance": "OPEN",
-  "next_action": "Owner executes single corrected pinned resume block; actual ready readback, Owner private OIG activation without disclosure; existing nine READ restoration once; exact Astro preview; separately approved useful public release and real rollback",
+  "next_action": "Execute single pinned V4 retained-only resume; actual ownership/byte proof and ready readback; Owner OIG activation; exact9 READ once; real private Astro preview; separately approved release/readback/rollback",
   "last_updated_msk_date": "2026-12-31",
   "latest_source_before_this_checkpoint": "3ec7157921a0000428656850f571a3c7834de14c",
   "installed_patches": [
@@ -98,18 +98,17 @@
     "approved_plan_commit": "3ec7157921a0000428656850f571a3c7834de14c"
   },
   "current_gate": {
-    "type": "OWNER_PINNED_GUARDED_CMS_EGRESS_RESUME_OUTPUT",
+    "type": "OWNER_RETAINED_CANDIDATE_V4_CONTINUATION_OUTPUT",
     "source": {
       "repository": "XandXander/aeroventa",
       "branch": "aeroventa/hiend-seo-owner-recovery-2026-10-13",
-      "commit": "8b0d5a8484cc528514470e6e84168463e94958c9",
+      "commit": "9e92995c5a716d5c1be1582b27a8e7c970317743",
       "path": "scripts/admin/pr12-cms-license-egress.py",
-      "sha256": "4afdf931995373472fdb3d5d5bfbee6765575ad6ef31a6144824b79c62e218ae",
+      "sha256": "66cf6b212536cfbd3da3bca33f980ab17cd224ce4b29e7395639ca931d417a5a",
       "immutable_readback_exact": true
     },
-    "ci_run": 52975509120,
-    "previous_phase": "rolled_back",
-    "history_must_be_preserved": true,
+    "metadata_preflight_required_before_changes": true,
+    "ci_run": 53007815872,
     "new_configuration_installed": false,
     "license_activated": false,
     "reader_restored": false
@@ -142,8 +141,8 @@
     "reason": "Directus missing-item GET returns403; use exact filtered collection GET200/empty instead"
   },
   "continue_from": {
-    "gate": "OWNER_PINNED_GUARDED_CMS_EGRESS_RESUME_OUTPUT",
-    "next": "Owner executes single corrected pinned resume block; actual ready readback, Owner private OIG activation without disclosure; existing nine READ restoration once; exact Astro preview; separately approved useful public release and real rollback",
+    "gate": "OWNER_RETAINED_CANDIDATE_V4_CONTINUATION_OUTPUT",
+    "next": "Execute single pinned V4 retained-only resume; actual ownership/byte proof and ready readback; Owner OIG activation; exact9 READ once; real private Astro preview; separately approved release/readback/rollback",
     "root_cleanup": "ONLY_AFTER_EDITOR_ACCEPTANCE_AND_PURPOSE_VERIFICATION"
   },
   "reader_recovery_latest": {
@@ -163,61 +162,58 @@
     "new_secret_generated": false
   },
   "license_egress": {
-    "status": "CLI_API_COMPATIBILITY_VALIDATED_GUARDED_RESUME_PENDING",
+    "status": "RETAINED_CANDIDATE_CONTINUATION_PREPARED_RUNTIME_PENDING",
     "source": {
       "repository": "XandXander/aeroventa",
       "branch": "aeroventa/hiend-seo-owner-recovery-2026-10-13",
-      "commit": "8b0d5a8484cc528514470e6e84168463e94958c9",
+      "commit": "9e92995c5a716d5c1be1582b27a8e7c970317743",
       "path": "scripts/admin/pr12-cms-license-egress.py",
-      "sha256": "4afdf931995373472fdb3d5d5bfbee6765575ad6ef31a6144824b79c62e218ae",
+      "sha256": "66cf6b212536cfbd3da3bca33f980ab17cd224ce4b29e7395639ca931d417a5a",
       "immutable_readback_exact": true
     },
     "ci": {
-      "ci_run": 52975509120,
-      "job_id": 164021654389,
+      "run_id": 53007815872,
+      "job_id": 164129822749,
       "result": "PASS",
-      "real_engine": {
-        "Version": "29.4.2",
-        "ApiVersion": "1.54",
-        "MinAPIVersion": "1.40"
-      },
-      "scope": [
-        "REAL Docker CLI default-paused commit and image inspect",
-        "REAL Engine API containers/create with both endpoints, copied actual HostConfig, retained capabilities/security and volume",
-        "REAL stopped-container docker cp tar uid/gid/mode/SHA",
-        "REAL full RootFS+Config matching and reusing prior image",
-        "Exact Owner warning+ID replay; missing/stale image handling; immutable previous receipt and active-operation refusal",
-        "Real systemd-analyze ordering-graph valid/cycle tests without service start",
-        "Rollback/drift regression with Docker mocked",
-        "Real Linux nft --check"
-      ],
-      "no_container_process_started": true,
-      "no_registry_pull": true,
-      "no_vps_change": true,
-      "production_acceptance": false,
-      "prior_ci": {
-        "run": 52975346241,
-        "outcome": "Real compatibility step passed; CI fixture cleanup failed because Docker implicitly pruned a parent image. Fixed test-only cleanup with --no-prune; final run green."
-      }
+      "scope": "New default-normalization, ownership mapping/tamper rejection, retained-artifact-only resume, CMS-only proxy reset, existing history/rollback regression; real systemd graph validation; real nft --check with residual named set present",
+      "no_new_containers_or_images": true,
+      "production_acceptance": false
     },
     "root_plan": "docs/recovery/BUILD4_CMS_LICENSE_EGRESS_PLAN_20261231.json",
-    "actual_previous_operation": {
-      "source": {
-        "repository": "XandXander/aeroventa",
-        "branch": "aeroventa/hiend-seo-owner-recovery-2026-10-13",
-        "commit": "8588ed0261ac4aa8872500c4b7b28c216021e7b3",
-        "path": "scripts/admin/pr12-cms-license-egress.py",
-        "sha256": "0cdc3f383402b74f95cf328bc862698003e6fb31cd8e463d8294cccbdd26e9d7",
-        "immutable_readback_exact": true
-      },
-      "actual_checkpoint": "/srv/recovery/evidence/av-cms-license-20261231T133134Z-vtyn9iif",
-      "receipt": "/srv/recovery/evidence/wo-cms-license-egress.json",
+    "actual_read_bundle": {
+      "evidence_library_file": "libfile_d177713d34e48191931f34e2fd5aa214",
+      "receipt_sha256": "cef7580f402975d94e3f93edcd2683d2ff6fad807f0e6eb326d2f42e43be8e59",
+      "checkpoint": "/srv/recovery/evidence/av-cms-license-20261231T135919Z-zgv21ac_",
       "phase": "rolled_back",
-      "failure": "SNAPSHOT_IMAGE_ID: deprecated --pause warning shared stdout with a valid image digest",
-      "reported_snapshot": "sha256:e18c5f99532a27c56e51d7e22d4861079cfb039e511ad5973da69b8ff9ee4b1f",
-      "snapshot_existence_verified": false,
-      "actual_rollback": "Original CMS095c3f4bc4dc retained/running; old helper reapplied original native/nft bytes and reloaded units. Failure occurred before installing proposed BOOT/nft/native configuration; no replacement created.",
-      "do_not_repeat_old_command": true
+      "original": "095c3f4bc4dcd5bf770205f1b6bdbcb6c1e65ff3f87ad9fd9fa411479c1dc14a",
+      "candidate": "7c31c5b40975e64043b9b0bdf6c583c288be8b2ecbf05d1b973e3ee8624095c3",
+      "candidate_never_started": true,
+      "snapshot": "sha256:e18c5f99532a27c56e51d7e22d4861079cfb039e511ad5973da69b8ff9ee4b1f",
+      "docker": {
+        "Version": "29.1.3",
+        "ApiVersion": "1.52",
+        "MinAPIVersion": "1.44",
+        "driver": "overlay2",
+        "userns": true,
+        "cgroups": "v2/systemd"
+      },
+      "original_profile_and_daemon_unchanged": true,
+      "config_diff": [],
+      "host_config_diff": [
+        "OomKillDisable null -> false",
+        "RestartPolicy unless-stopped -> no from rollback"
+      ],
+      "same_uploads_volume": true,
+      "file_proof_old_checker": "FAILED SNAPSHOT_FILE_METADATA; byte/owner equivalence NOT yet established by runtime evidence",
+      "socket": {
+        "service": "wo-directus.service",
+        "socket": "wo-directus.socket",
+        "helper": "/usr/local/sbin/wo-directus",
+        "sha256": "98ea194aaaa3a1735031318a742afbadfd482ff508184761460aabf1520ec11a",
+        "behavior": "systemd socket activated, looks up current wo-cms, namespace-local 127.0.0.1:8055, proxy idle10s"
+      },
+      "current_wan_members": 4,
+      "rolled_back_added_units_absent": true
     },
     "new_source_installed": false,
     "license_key_read": false
