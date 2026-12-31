@@ -66,7 +66,7 @@
     "tested_css_sha256": "8b80f197152f0e620e963647291b73abca833e6cd565e289892e7ce14c98c5e7"
   },
   "acceptance": "OPEN",
-  "next_action": "Run ONE pinned corrected V6 root resume 58257db; independent original access, unknown IP/MAC fail-close before start, stopped-candidate proof before isolation removal, monotonic timer and nft expiry; mandatory Owner OIG; exact nine READ and denials; real Astro preview desktop/mobile; separately approved release/readback/rollback",
+  "next_action": "Do not run 58257db. Run ONE pinned corrected V6 root resume 058267f; independent original access, start-window unknown IP/MAC fail-close, permanent CMS-only policy, typed busctl monotonic timer and nft expiry; mandatory Owner OIG; exact nine READ and denials; real Astro preview desktop/mobile; separately approved release/readback/rollback",
   "last_updated_msk_date": "2026-12-31",
   "latest_source_before_this_checkpoint": "3ec7157921a0000428656850f571a3c7834de14c",
   "installed_patches": [
@@ -102,15 +102,15 @@
     "source": {
       "repository": "XandXander/aeroventa",
       "branch": "aeroventa/hiend-seo-owner-recovery-2026-10-13",
-      "commit": "58257dbda28343dfe7a68c61e07e008772c7e284",
+      "commit": "058267fe83c70d89a373733a765503b124ef33b7",
       "path": "scripts/admin/pr12-cms-license-egress.py",
-      "sha256": "0613a00a548ddc7b79ae704ef7967498aebe1a96345b5fe2c8ad33a147f64844",
+      "sha256": "c6429414f2ad0da2c94461db276e7a242910f11f7158d1c6ca8b7f641c1bbdcf",
       "immutable_readback_exact": true
     },
     "v5_actual_stop": "CURRENT_ENDPOINT",
     "primary_traceback_received": true,
     "no_new_diagnostic_requested": true,
-    "ci_run": 53027065756,
+    "ci_run": 53031739004,
     "root_execution_pending": true,
     "owner_oig_activation_pending": true,
     "reader_restored": false
@@ -144,7 +144,7 @@
   },
   "continue_from": {
     "gate": "OWNER_V6_INDEPENDENT_ORIGINAL_ACCESS_THEN_PROTECTED_HANDOVER",
-    "next": "Run ONE pinned corrected V6 58257db root resume; independent original pong/namespace, persisted endpoint proof, unknown IP/MAC fail-close before start, current layer backups, stopped-candidate proof before isolation removal, monotonic timer and nft expiry; mandatory Owner OIG; exact nine READ and denials; real Astro preview desktop/mobile; separately approved release/readback/rollback",
+    "next": "Do not run 58257db. Run ONE pinned corrected V6 058267f root resume; independent original pong/namespace, persisted endpoint proof, start-window unknown IP/MAC fail-close, permanent CMS-only policy, current layer backups, stopped-candidate proof before isolation removal, typed busctl monotonic timer and nft expiry; mandatory Owner OIG; exact nine READ and denials; real Astro preview desktop/mobile; separately approved release/readback/rollback",
     "root_cleanup": "ONLY_AFTER_EDITOR_ACCEPTANCE_AND_PURPOSE_VERIFICATION"
   },
   "reader_recovery_latest": {
@@ -168,16 +168,16 @@
     "source": {
       "repository": "XandXander/aeroventa",
       "branch": "aeroventa/hiend-seo-owner-recovery-2026-10-13",
-      "commit": "58257dbda28343dfe7a68c61e07e008772c7e284",
+      "commit": "058267fe83c70d89a373733a765503b124ef33b7",
       "path": "scripts/admin/pr12-cms-license-egress.py",
-      "sha256": "0613a00a548ddc7b79ae704ef7967498aebe1a96345b5fe2c8ad33a147f64844",
+      "sha256": "c6429414f2ad0da2c94461db276e7a242910f11f7158d1c6ca8b7f641c1bbdcf",
       "immutable_readback_exact": true
     },
     "ci": {
-      "run_id": 53027065756,
-      "job_id": 164194095152,
+      "run_id": 53031739004,
+      "job_id": 164209565613,
       "result": "PASS",
-      "scope": "Unknown WAN IP/MAC fail-close before start; owned-file and stopped/restart=no proof before isolation removal; monotonic timer remaining time and nft expires; prior V6 preflight/recovery; nft syntax",
+      "scope": "Typed busctl uint64 NextElapseUSecMonotonic; live duration format rejected; start-window unknown drop; permanent CMS-only policy; nft --check permanent and start rulesets; prior V6 preflight/recovery/stop-proof/nft expires",
       "no_new_containers_or_images": true,
       "production_acceptance": false
     },
