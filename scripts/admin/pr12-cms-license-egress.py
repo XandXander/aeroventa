@@ -266,6 +266,9 @@ def apply():
     # Existing accepted boot loader, not a second firewall manager.
     before=run('/usr/bin/systemctl','show','wo-recovery-network.service','-p','Before','--value').decode().split()
     need('docker.service' in before,'FIREWALL_NOT_ORDERED_BEFORE_DOCKER_NO_WRITE')
+    dependency=run('/usr/bin/systemctl','show','docker.service','-p','Requires','--value').decode().split()
+    need('wo-recovery-network.service' in dependency,'FIREWALL_NOT_REQUIRED_BY_DOCKER_NO_WRITE')
+    need(run('/usr/bin/systemctl','is-enabled','wo-recovery-network.service').strip()==b'enabled','FIREWALL_BOOT_DISABLED')
     post=run('/usr/bin/systemctl','show','wo-recovery-network.service','-p','ExecStartPost','--value').decode()
     need(str(FW) in post,'FIREWALL_BOOT_LOADER_DRIFT')
     need(re.search(r'iifname "wo-web0" oifname "eth0" meta nfproto ipv4 tcp dport',before_fw.decode()),'UPLINK_DRIFT')
