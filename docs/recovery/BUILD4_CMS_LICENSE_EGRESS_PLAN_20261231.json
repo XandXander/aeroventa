@@ -1,6 +1,6 @@
 {
-  "format": "AEROVENTA_BUILD4_CMS_LICENSE_EGRESS_PLAN_V4",
-  "status": "RETAINED_CANDIDATE_CONTINUATION_PREPARED_RUNTIME_PENDING",
+  "format": "AEROVENTA_BUILD4_CMS_LICENSE_EGRESS_PLAN_V5",
+  "status": "FAILED_V4_RECOVERY_AND_PROTECTED_HANDOVER_PREPARED",
   "owner_scope": "Permanent egress only for existing wo-cms to mandatory Directus12.1.1 licensing/telemetry; correct PUBLIC_URL; no key in command; preserve other services and fail-closed isolation",
   "verified_inputs": [
     {
@@ -24,16 +24,16 @@
   "source": {
     "repository": "XandXander/aeroventa",
     "branch": "aeroventa/hiend-seo-owner-recovery-2026-10-13",
-    "commit": "9e92995c5a716d5c1be1582b27a8e7c970317743",
+    "commit": "8508e43d10ff28693623ce30bb42a31b870aea09",
     "path": "scripts/admin/pr12-cms-license-egress.py",
-    "sha256": "66cf6b212536cfbd3da3bca33f980ab17cd224ce4b29e7395639ca931d417a5a",
+    "sha256": "b27bf285d11bab3983de07d4c1c341815ddda98702e96074768071acae2a4f66",
     "immutable_readback_exact": true
   },
   "proof": {
-    "run_id": 53007815872,
-    "job_id": 164129822749,
+    "run_id": 53017095181,
+    "job_id": 164160868004,
     "result": "PASS",
-    "scope": "New default-normalization, ownership mapping/tamper rejection, retained-artifact-only resume, CMS-only proxy reset, existing history/rollback regression; real systemd graph validation; real nft --check with residual named set present",
+    "scope": "Exact live proxy patched with strict trusted-successor exception; unauthorized phase/identity/third network refused; failed socket targeted reset; original and rollback errors preserved separately without stderr secrets; existing history/ownership/capability/systemd/nft regression",
     "no_new_containers_or_images": true,
     "production_acceptance": false
   },
@@ -76,7 +76,7 @@
         "1.1.1.1"
       ]
     },
-    "container": "NO create or commit on V4 resume. Reuse exact existing never-started candidate7c31... and selected e18... image after original-profile/image-layer/full Config/HostConfig/mount/endpoint and changed-file/directory preflight. Snapshot lineage already observed; verify actual current generated layer against candidate before configuration writes.",
+    "container": "Use existing already-started/exited candidate7c31... and imagee18...; never-started V4 gate NOT reused. Verify current original/candidate image lineage/full Config+effective HostConfig, exact DNS/Binds/caps/mount/network/peer profile. Archive CURRENT writable upper layers privately with numeric owners/ACL/xattrs and SHA, no new image/container, no filesystem restore or cache/PID copy. Briefly pause ONLY original for consistent layer backup; always unpause, preserve backup and cleanup errors separately, rollback can undo recorded own pause.",
     "guard": "Keep original expected WAN members; add only exact CMS identity/profile after accepted root-owned receipt, fixed endpoint and kernel/file guards; do not edit historical initial-install guard in WO_DEPLOY.py",
     "persistence": "Stage REAL loaded docker/firewall unit fragments and effective drop-ins plus only proposed docker.service.d/80-wo-cms-firewall.conf; systemd-analyze verify must pass before config mutation. Drop-in Requires=wo-recovery-network.service + After=wo-recovery-network.service; existing firewall Before Docker preserved. daemon-reload ONLY; Docker PID and activation timestamp must stay unchanged; no Docker restart or reboot. An inactive completed oneshot is not incorrectly treated as failure.",
     "added_files": [
@@ -86,19 +86,20 @@
       "/srv/recovery/evidence/wo-cms-license-egress.json",
       "/etc/systemd/system/docker.service.d/80-wo-cms-firewall.conf"
     ],
-    "history": "Preserve original raw rolled_back receipts byte-for-byte with SHA pointers; add V4 checkpoint. Retain original container/image, stopped candidate and all older checkpoints; no state unlink or deletion. V4 main supports resume/refresh/rollback only; fresh apply unavailable.",
+    "history": "Archive raw failed V4 receipt by SHA before repair; preserve known primary line8 and original failed history, complete rollback, retain old rolled_back receipt, then create V5 checkpoint. Never clear state/history to retry.",
     "layer_verification": "Compare old and retained-candidate archive bytes+size+mode+UID/GID+mtime/PAX in SAME HOST UID space. Read actual original PID /proc uid_map,gid_map and map container-visible lstat owners to host IDs; no hardcoded100000 or disabled owner checks. Include changed directory root headers, close immediately without scanning media; nanoseconds normalized to seconds by pinned go-archive v0.1.0 semantics. Actual equivalence is a PREWRITE runtime condition, not claimed already proved.",
-    "private_socket": "Pin actual /usr/local/sbin/wo-directus SHA98ea...; keep wo-directus.socket listening. After container switch/start and after rollback/start, stop ONLY wo-directus.service so next socket activation resolves current wo-cms and namespace. Do not modify proxy code/units or restart Docker/Traefik/other services."
+    "private_socket": "First complete FAILED V4 rollback with same original helper98ea..., prove original backend and targeted stop/reset-failed/start for only wo-directus service/socket, retain0600 and prove actual pong. Patch only image/network conjunction: legacy original guards stay; snapshot+dual-network only exact V5 root recipe in handover/verifying/accepted, matching ID/image/profile/DB/user/mount/fixed endpoint/policy/kernel. All fd/host/LISTEN_PID/recovery/privilege/PID double-check/setns/group/gid/uid drop stay. No blanket image/network exception; no service unit/Root access widening.",
+    "error_handling": "Durable stage/program/operation/returncode/stderr SHA, no raw stderr/secrets. Original_error written BEFORE rollback; rollback_error stored independently; original re-raised. Backup error and unpause failure also distinct. A failed proxy activation records actual ExecMainStatus. Never masks primary with rollback exception."
   },
   "root_execution": {
-    "method": "ONE Owner existing Moba root block: immutable9e92995c + SHA66cf6b... + python3 -I -B helper resume; no second diagnostic required. Read-only ownership proof runs before system changes.",
+    "method": "ONE pinned Owner existing Moba root V5 resume. Automatically finish interrupted rollback/prove original private access, archive current layers, print exact proxy/native/nft diff and rollback point, then protected existing-candidate switch and runtime checks. Required mandatory Owner OIG activation remains separate after actual ready result.",
     "prewrite": "Exact supplied source and live SHA guards; actual writable layer inventory/caps/bounds, networks/peers/IPAM/endpoint availability, env/profile, Engine payload, REAL systemd dependency graph and nft syntax before system config write. Root-only backup, exact native/nft/config/drop-in diff and rollback command. Snapshot created locally and file-verified in stopped actual replacement before CMS switch. Also query real daemon version/API (>=1.48 for GwPriority) and validate JSON response shapes; dynamic actual API version, no guessed installed version.",
     "success": "CMS_LICENSE_EGRESS_READY_OWNER_ACTIVATION_PENDING",
     "checks_after": "Snapshot identity/lineage, same mounts/cap config and capability status; Docker daemon unchanged; exact CMS profile/IP/MAC and dependency readback; four existing WAN peers same IDs/StartedAt/config; private Unix ping; required-host TLS and negative unrelated/host/WAN-peer egress. Actual uid/gid namespace maps equal original, exact capabilities and private socket readback after CMS-only proxy reset. Native acceptance still requires real ready output."
   },
   "rollback": {
     "command": "Printed exact checkpoint maintenance.py rollback; helper SHA checked; external file drift refused",
-    "scope": "Stop only replacement CMS and disable its restart; restore retained original container/name/restart policy and original native/nft bytes/modes; remove only exact operation-owned refresh units AND dependency drop-in, daemon-reload without Docker restart. Preserve snapshot/checkpoint/original image and uploads volume; refuse unrelated file drift. Failure before configuration_started now preserves its receipt and verifies unchanged original profile/private ping/peers without rewriting or reloading firewall. Preserve exact restart policy retry count; docker stop uses --timeout. Full rollback removes only its own helper after disabling refresh. Rebind only CMS private proxy to restored original after start; no adjacent service reset. Empty operation-owned unused nft set observed after prior rollback is covered by nft syntax fixture; it grants no access alone.",
+    "scope": "Stop only replacement CMS and refresh timer, preserve all layers; restore old name/restart, original native/nft/proxy bytes/modes, start/prove old backend, narrowly reset/start exact CMS socket/service and prove private pong, restore original unit files/remove only owned helper/drop-in. Preserve original+rollback error separately on any failure. No Docker/Traefik/neighbor restart.",
     "no_unrelated_deletion": true
   },
   "still_open": [
@@ -142,49 +143,44 @@
   },
   "preliminary_audit": [
     {
-      "stage": "Actual platform",
-      "basis": "Owner full read bundle",
-      "result": "Docker29.1.3/API1.52, overlay2/userns, cgroupv2; original restored; retained candidate never started"
+      "stage": "Forensic cause",
+      "proof": "Exact SHA98ea source + supplied primary line8 traceback",
+      "result": "Image literal failed first; network guard independently incompatible; no repeated diagnostics"
     },
     {
-      "stage": "HostConfig and full Config",
-      "basis": "Complete actual comparison",
-      "result": "No Config differences; exact HostConfig except documented OOM default and deliberate rollback restart=no. No broad whitelist"
+      "stage": "Unit compatibility",
+      "proof": "Actual unit source via authorized runner53015817658",
+      "result": "ProtectHome=yes honored; no proxy /root reads; AF_NETLINK allowed for kernel guards;0600 socket unchanged"
     },
     {
-      "stage": "OOM semantics",
-      "basis": "moby/moby docker-v29.1.3 daemon/daemon_unix.go",
-      "result": "nil default false in adaptContainerSettings; reject true behavior changes, retain all memory/security flags"
+      "stage": "Interrupted rollback",
+      "proof": "Receipt failed, original running/candidate reverted-exited/native+FW restored/socket limit hit",
+      "result": "V5 explicitly completes tail and proves original backend+private pong before new handover"
     },
     {
-      "stage": "Archive owners/timestamps",
-      "basis": "Pinned archive_unix.go, containerfs_linux.go, docker/cli v29.1.3 cp.go, go-archive v0.1.0",
-      "result": "Archive operates in mount namespace without entering user namespace; no IDMap in TarResourceRebaseOpts; cp stdout unchanged. Compare both host UID owners against kernel maps; second precision explicit; ownership/byte check NOT bypassed"
+      "stage": "Previously run layers",
+      "proof": "Candidate started in V4; no longer eligible for never-started guard",
+      "result": "Preserve both existing containers/images, private current-layer TAR backups, no new image/container or stale PID copy"
     },
     {
-      "stage": "Existing artifact reuse",
-      "basis": "Actual snapshot/image lineage/mount/endpoint/label proof",
-      "result": "No image/container creation. Byte+mode+effective owner proof prewrite against same retained original"
+      "stage": "Proxy exception",
+      "proof": "Exact old source plus trusted V5 root context",
+      "result": "Preserve original path; exact approved successor only, phase/profile/image/endpoint/kernel/file bound; negative fixtures pass"
     },
     {
-      "stage": "Private route",
-      "basis": "Actual activated socket/helper SHA and name lookup",
-      "result": "Reset ONLY CMS proxy service on switch/rollback to avoid stale cached namespace; listener/socket unit kept"
+      "stage": "Isolation and persistence",
+      "proof": "Unchanged accepted early L3+L2 policy and real systemd/nft gates",
+      "result": "Same four WAN peers and root SHA guards; narrow firewall dependency; no broad internet/lateral/DNS/TLS/Traefik changes"
     },
     {
-      "stage": "Boot/isolation",
-      "basis": "Actual accepted before-Docker firewall and four-peer scope; real unit graph already checked",
-      "result": "Same narrow Requires+After drop-in, early CMS L3 and all-EtherType L2 denies before live start; dynamic expiring destinations; no DNS/Traefik change"
+      "stage": "Error and rollback truth",
+      "proof": "Source regression including double failure",
+      "result": "Separate stage/exit/original/rollback, no raw secrets; pause cleanup cannot replace backup error"
     },
     {
-      "stage": "Continuation/rollback",
-      "basis": "Existing checkpoint and restored original profile",
-      "result": "Exact history retained; preconfiguration failure leaves live config alone; later failure restores original and proxy. Actual new successful switch/rollback still OPEN"
-    },
-    {
-      "stage": "Acceptance",
-      "basis": "Owner instructions",
-      "result": "After real ready output: Owner OIG activation, exact9 READ once, private responsive Astro preview, separately approved useful release/readback/rollback. BUILD4 OPEN"
+      "stage": "OIG and editor",
+      "proof": "Owner already issued free key; no activation evidence yet",
+      "result": "Root ready must be actual, then mandatory Owner activation; nine READ+denials, exact responsive preview and separately approved release/readback/graph+artifact rollback still OPEN"
     }
   ],
   "official_sources": [
@@ -241,5 +237,40 @@
     },
     "current_wan_members": 4,
     "rolled_back_added_units_absent": true
+  },
+  "previous_v4_source": {
+    "repository": "XandXander/aeroventa",
+    "branch": "aeroventa/hiend-seo-owner-recovery-2026-10-13",
+    "commit": "9e92995c5a716d5c1be1582b27a8e7c970317743",
+    "path": "scripts/admin/pr12-cms-license-egress.py",
+    "sha256": "66cf6b212536cfbd3da3bca33f980ab17cd224ce4b29e7395639ca931d417a5a",
+    "immutable_readback_exact": true
+  },
+  "actual_primary_error": {
+    "evidence_library_file": "libfile_c6e0aca6bd548191bab5ca60018d2dc0",
+    "unit": "wo-directus.service",
+    "utc": "2026-12-31 17:33:28.217573–17:33:29.129017",
+    "file": "/usr/local/sbin/wo-directus",
+    "line": 8,
+    "type": "AssertionError",
+    "cause": "Literal Config.Image directus/directus:12.1.1 rejected snapshot digest; DB env unchanged",
+    "second_incompatible_guard": "Line9 single-network predicate would reject approved dual-network successor; not the first executed traceback",
+    "no_more_forensic_read_required": true
+  },
+  "unit_compatibility": {
+    "read_only_run": 53015817658,
+    "job_id": 164156622351,
+    "user": "wo-recover UID997",
+    "service_sha256": "0de0108ac52ed70dcd4718e6ea861584160cb7588194ce4c18ec20cd1c5ccb16",
+    "socket_sha256": "8f95735e5a01a5318cf0f7087c76781598e0e624b78a37494a4948fed3530394",
+    "restrictions": [
+      "NoNewPrivileges=yes",
+      "ProtectSystem=strict",
+      "ProtectHome=yes",
+      "UMask=0077",
+      "RestrictAddressFamilies=AF_UNIX AF_INET AF_NETLINK"
+    ],
+    "socket_mode": "0600/root",
+    "effect": "New proxy deliberately reads no /root paths (hidden by ProtectHome); controller/native maintain main/native SHA checks. Proxy pins exact trusted0600 /srv receipt, current config/profile/image/endpoint, visible nft file and effective kernel markers before setns/uid drop. Unit files not changed."
   }
 }
