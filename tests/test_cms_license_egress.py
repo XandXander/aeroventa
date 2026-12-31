@@ -49,11 +49,56 @@ def archive_bytes(data):
     with tarfile.open(fileobj=stream,mode='w') as a:
         t=tarfile.TarInfo('_virtual_entry.js');t.size=len(data);t.mode=f['mode'];t.uid=f['uid'];t.gid=f['gid'];a.addfile(t,io.BytesIO(data))
     return stream.getvalue()
-layer_state={'new_id':'staged','layer_inventory':{'pids_empty':True,'files':[f]}}
+layer_state={'old':{'Id':'original'},'id_maps':{'uid':[[0,0,4294967295]],'gid':[[0,0,4294967295]]},'new_id':'staged','layer_inventory':{'pids_empty':True,'files':[f]}}
 with patch.object(m,'docker',return_value=archive_bytes(content)):m.verify_layer_files(layer_state)
 with patch.object(m,'docker',return_value=archive_bytes(b'X'*len(content))):
     try:m.verify_layer_files(layer_state);raise AssertionError('Changed layer accepted')
-    except RuntimeError as e:assert str(e)=='SNAPSHOT_FILE_BYTES'
+    except RuntimeError as e:assert str(e)=='SNAPSHOT_LAYER_BYTES_OR_EFFECTIVE_OWNER_DRIFT'
+# Exactly the observed null->false normalization is permitted, not true/false drift.
+legacy=copy.deepcopy(fixture);legacy['HostConfig']['OomKillDisable']=None
+normalized=copy.deepcopy(c);normalized['HostConfig']['OomKillDisable']=False
+m.validate_payload(legacy,normalized)
+normalized['HostConfig']['OomKillDisable']=True
+try:m.validate_payload(legacy,normalized);raise AssertionError('OOM behavior changed')
+except RuntimeError:pass
+for invalid in (0,1,'false'):
+    try:m.effective_oom(invalid);raise AssertionError('Non-boolean OOM option accepted')
+    except RuntimeError:pass
+mapped={'old':{'Id':'original'},'new_id':'staged','id_maps':{'uid':[[0,100000,65536]],'gid':[[0,100000,65536]]},'layer_inventory':{'pids_empty':True,'files':[f]}}
+meta={'uid':101000,'gid':101000,'mode':0o644,'mtime':0,'size':len(content),'sha':m.sha(content),'kind':'file','pax':{}}
+with patch.object(m,'archive_entry',return_value=meta):m.verify_layer_files(mapped)
+def changed_owner(cid,path,kind):
+    d=dict(meta)
+    if cid=='staged':d['uid']=101001
+    return d
+with patch.object(m,'archive_entry',side_effect=changed_owner):
+    try:m.verify_layer_files(mapped);raise AssertionError('Real ownership change accepted')
+    except RuntimeError:pass
+assert m.mapped_id(1000,[[0,100000,65536]])==101000
+print('USERNS_AND_OOM_PASS exact observed default only; host/container UID spaces verified; ownership drift refused')
+# Retained candidate preflight must reuse only the exact stopped artifact.
+prior_tag='20261231T135919Z';real_old=copy.deepcopy(fixture);real_old['HostConfig']['OomKillDisable']=None
+pc=m.payload(real_old,'02:ae:01:02:03:04',prior_tag,'sha256:preserved')
+retained={'Id':'staged','Image':'sha256:preserved','Name':'/wo-cms-stage-'+prior_tag,'State':{'Running':False,'StartedAt':'0001-01-01T00:00:00Z'},'Config':{k:v for k,v in pc.items() if k not in ('HostConfig','NetworkingConfig')},'HostConfig':copy.deepcopy(pc['HostConfig']),'Mounts':copy.deepcopy(real_old['Mounts']),'NetworkSettings':{'Networks':{m.NET:{},m.WAN:{'GwPriority':1,'IPAMConfig':{'IPv4Address':m.IP},'MacAddress':'02:ae:01:02:03:04'}}}}
+retained['HostConfig'].update(OomKillDisable=False,RestartPolicy={'Name':'no','MaximumRetryCount':0})
+previous={'data':{'new_id':'staged','tag':prior_tag,'snapshot_image':'sha256:preserved','snapshot_layers':['base','kept']}}
+def existing_image(image):return {'Id':image,'RootFS':{'Layers':['base'] if image==real_old['Image'] else ['base','kept']}}
+with patch.object(m,'inspect',return_value=retained),patch.object(m,'image_info',side_effect=existing_image),patch.object(m,'read_id_maps',return_value={'uid':[[0,100000,65536]],'gid':[[0,100000,65536]]}),patch.object(m,'verify_layer_files'):
+    reused,im,maps=m.retained_candidate(previous,real_old,{},'02:ae:01:02:03:04')
+    assert reused['Id']=='staged'
+    retained['State']['StartedAt']='2026-12-31T01:00:00Z'
+    try:m.retained_candidate(previous,real_old,{},'02:ae:01:02:03:04');raise AssertionError('Previously started artifact reused')
+    except RuntimeError:pass
+calls=[]
+def socket_read(*args,**kw):
+    calls.append(args);return b'active' if 'is-active' in args else b''
+with patch.object(m,'checked'),patch.object(m,'run',side_effect=socket_read):m.reset_cms_proxy({'socket_helper_sha':m.SOCKET_HELPER_SHA})
+assert calls==[('/usr/bin/systemctl','is-active','wo-directus.socket'),('/usr/bin/systemctl','stop','wo-directus.service')]
+# Guard entrypoint contains no create or commit call; legacy helpers are unreachable.
+import ast
+module=ast.parse(P.read_text());apply=next(n for n in module.body if isinstance(n,ast.FunctionDef) and n.name=='apply')
+assert not any(isinstance(n,ast.Call) and isinstance(n.func,ast.Name) and n.func.id in ('create','snapshot_current') for n in ast.walk(apply))
+print('RETAINED_AND_PROXY_PASS no create/commit in resume; only exact never-started candidate reused; only CMS proxy service rebound')
 # Validate systemd's actual ordering-graph checker, without installing/starting units.
 assert shutil.which('systemd-analyze'), 'systemd-analyze required for source proof'
 rows=[{'unit':'docker.service','dropin':False,'name':'docker.service','text':'[Unit]\nDescription=fixture docker\n[Service]\nType=oneshot\nExecStart=/usr/bin/true\n'}, {'unit':'wo-recovery-network.service','dropin':False,'name':'wo-recovery-network.service','text':'[Unit]\nDescription=fixture firewall\nBefore=docker.service\n[Service]\nType=oneshot\nRemainAfterExit=yes\nExecStart=/usr/bin/true\n'}]
