@@ -66,8 +66,8 @@
     "tested_css_sha256": "8b80f197152f0e620e963647291b73abca833e6cd565e289892e7ce14c98c5e7"
   },
   "acceptance": "OPEN",
-  "next_action": "Owner runs provided single immutable-commit/SHA-verified Moba block. Script verifies native host/hashes, private rollback copies and exact rule-only diff before atomic write, generator/unit/source-IP/TLS/other JSON untouched; native private routing checks and guarded rollback, no restart. Read actual output before any PASS. Work then restores exact Reader9 READ, negative permissions/media, private PHP-bound Astro preview, one separately approved useful release/readback/rollback. No new Beget login, keys or generator change.",
-  "last_updated_msk_date": "2026-12-30",
+  "next_action": "Owner executes corrected V2 root block once; return native output; private OIG activation by Owner without key disclosure; run existing nine-READ recovery once; real private Astro preview; separately approved useful exact-URL release/readback/rollback",
+  "last_updated_msk_date": "2026-12-31",
   "latest_source_before_this_checkpoint": "3ec7157921a0000428656850f571a3c7834de14c",
   "installed_patches": [
     {
@@ -98,29 +98,20 @@
     "approved_plan_commit": "3ec7157921a0000428656850f571a3c7834de14c"
   },
   "current_gate": {
-    "type": "OWNER_MOBA_APPLY_OUTPUT",
-    "host": "yaygbkjqsl",
-    "server": "45.133.234.10",
-    "root_moba_readback_received": true,
-    "config": {
-      "path": "/etc/wo-recovery-v2/traefik.d/wo-cms-edge.yml",
-      "sha256": "08826c208e1b0c92470b4ce67d041f350415f193ab18f93bd9ed80d23380c1c4",
-      "bytes": 920,
-      "mode": "0444"
+    "type": "OWNER_CORRECTED_PINNED_CMS_EGRESS_ROOT_APPLY_OUTPUT",
+    "source": {
+      "repository": "XandXander/aeroventa",
+      "branch": "aeroventa/hiend-seo-owner-recovery-2026-10-13",
+      "commit": "8588ed0261ac4aa8872500c4b7b28c216021e7b3",
+      "path": "scripts/admin/pr12-cms-license-egress.py",
+      "sha256": "0cdc3f383402b74f95cf328bc862698003e6fb31cd8e463d8294cccbdd26e9d7",
+      "immutable_readback_exact": true
     },
-    "generator": {
-      "path": "/usr/local/sbin/wo-cms-edge-renew",
-      "sha256": "97e4c564f1f96eb7baec0172b7709db7c8e4b3ebfa9d68314a1a417250765738",
-      "change_required": false
-    },
-    "maintenance_source": {
-      "commit": "8e900c2df9dfaa0857b53f42ac9cc40abb309b86",
-      "path": "scripts/admin/pr12-cms-edge-maintenance.py",
-      "sha256": "1d975b13388b500d7fb1a4f305eb715610b5a7d651609959b84119e5707f02f0",
-      "expected_candidate_sha256": "946941ff06ce0ac3e0a1bfe29ac4b5ecfbb9aebe092d80fed45be8924de2a62b",
-      "local_exact_json_atomic_roundtrip_fixtures": "PASS_SOURCE_ONLY",
-      "executed_on_server": false
-    }
+    "ci_run": 52973113745,
+    "previous_attempt": "004e1945 SHA verified; stopped before checkpoint/config writes on writable layer; superseded",
+    "installed": false,
+    "license_activation": false,
+    "reader_restored": false
   },
   "cms_route_maintenance": {
     "status": "OWNER_APPLIED_PENDING_AUTHENTICATED_HTTP_ACCEPTANCE",
@@ -150,8 +141,8 @@
     "reason": "Directus missing-item GET returns403; use exact filtered collection GET200/empty instead"
   },
   "continue_from": {
-    "gate": "OWNER_PINNED_CMS_EGRESS_ROOT_APPLY_OUTPUT",
-    "next": "Owner root apply once; issued free OIG private activation;9 READ recovery once; exact private Astro preview; separately approved useful release and rollback",
+    "gate": "OWNER_CORRECTED_PINNED_CMS_EGRESS_ROOT_APPLY_OUTPUT",
+    "next": "Owner executes corrected V2 root block once; return native output; private OIG activation by Owner without key disclosure; run existing nine-READ recovery once; real private Astro preview; separately approved useful exact-URL release/readback/rollback",
     "root_cleanup": "ONLY_AFTER_EDITOR_ACCEPTANCE_AND_PURPOSE_VERIFICATION"
   },
   "reader_recovery_latest": {
@@ -171,25 +162,40 @@
     "new_secret_generated": false
   },
   "license_egress": {
-    "status": "SOURCE_VALIDATED_OWNER_ROOT_EXECUTION_PENDING",
+    "status": "CORRECTED_SOURCE_VALIDATED_OWNER_ROOT_EXECUTION_PENDING",
     "source": {
       "repository": "XandXander/aeroventa",
       "branch": "aeroventa/hiend-seo-owner-recovery-2026-10-13",
-      "commit": "004e194541b82577217fb4710c4e2287836a0588",
+      "commit": "8588ed0261ac4aa8872500c4b7b28c216021e7b3",
       "path": "scripts/admin/pr12-cms-license-egress.py",
-      "sha256": "25fd986c25d5a7dc209a26a57da97f1fec7a9664ca5a596e41b611112f414d6e",
+      "sha256": "0cdc3f383402b74f95cf328bc862698003e6fb31cd8e463d8294cccbdd26e9d7",
       "immutable_readback_exact": true
     },
     "ci": {
-      "ci_run": 52969237995,
-      "result": "PASS",
-      "scope": "source regression, exact rollback/drift refusal with Docker mocked; actual Linux nft --check syntax validation",
-      "initial_run": 52968916381,
-      "initial_failure": "Missing terminator in nft test fixture; corrected before final validation. Not a VPS run.",
+      "ci_run": 52973113745,
+      "result": "ALL_VALIDATION_STEPS_SUCCESS",
+      "scope": "Exact capability preservation, generated-file SHA+metadata and tamper refusal, actual systemd-analyze acyclic/cyclic graph checks without starting units, mocked snapshot rollback and external drift refusal, actual Linux nft --check; NOT live acceptance",
       "production_acceptance": false
     },
     "root_plan": "docs/recovery/BUILD4_CMS_LICENSE_EGRESS_PLAN_20261231.json",
+    "superseded": {
+      "commit": "004e194541b82577217fb4710c4e2287836a0588",
+      "sha256": "25fd986c25d5a7dc209a26a57da97f1fec7a9664ca5a596e41b611112f414d6e",
+      "ci_run": 52969237995,
+      "actual_owner_result": "STOP CMS_WRITABLE_LAYER_REQUIRES_PRESERVATION",
+      "checkpoint_or_runtime_mutation": false,
+      "do_not_rerun": true,
+      "confirmed_additional_blockers": [
+        "Explicit nine CapAdd values must be preserved; old helper required none",
+        "Firewall Before Docker exists but Requires dependency absent"
+      ]
+    },
     "root_mutation_performed": false,
-    "license_key_read": false
+    "license_key_read": false,
+    "corrected_obstacles": [
+      "Whole writable layer retained in local snapshot; same uploads volume and original container retained",
+      "Exact nine CapAdd / existing CapDrop / security config retained",
+      "Only Requires+After firewall drop-in; actual systemd graph preflight; Docker daemon not restarted"
+    ]
   }
 }
