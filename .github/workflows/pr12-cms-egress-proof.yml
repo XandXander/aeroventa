@@ -2,7 +2,7 @@ name: BUILD4 - CMS licensing egress source proof
 on:
   push:
     branches: [aeroventa/hiend-seo-owner-recovery-2026-10-13]
-    paths: ['scripts/admin/pr12-cms-license-egress.py']
+    paths: ['scripts/admin/pr12-cms-license-egress.py', 'tests/test_cms_license_egress.py', 'tests/test_cms_egress_docker_contract.py']
 permissions:
   contents: read
 jobs:
