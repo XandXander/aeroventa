@@ -66,7 +66,7 @@
     "tested_css_sha256": "8b80f197152f0e620e963647291b73abca833e6cd565e289892e7ce14c98c5e7"
   },
   "acceptance": "OPEN",
-  "next_action": "Obtain only primary root journal traceback; full failed rollback/proxy/current-layer audit before single protected root continuation; then mandatory Owner OIG, nine READ, preview/release/rollback",
+  "next_action": "Run ONE pinned V5 root recovery+handover; actual original pong, current layer backups, narrow proxy successor guard and restricted egress ready readback; mandatory Owner OIG; exact nine READ and denials; real Astro preview desktop/mobile; separately approved release/readback/rollback",
   "last_updated_msk_date": "2026-12-31",
   "latest_source_before_this_checkpoint": "3ec7157921a0000428656850f571a3c7834de14c",
   "installed_patches": [
@@ -98,13 +98,21 @@
     "approved_plan_commit": "3ec7157921a0000428656850f571a3c7834de14c"
   },
   "current_gate": {
-    "type": "ROOT_ONLY_PRIMARY_PROXY_TRACEBACK_REQUIRED",
-    "scope": "wo-directus.service 2026-12-31 17:33:26–31 UTC",
-    "runner_journal_exit": 1,
-    "runner_journal_error": "insufficient permissions; no journal files opened",
-    "source_obtained": true,
-    "no_privilege_expansion": true,
-    "no_new_installer_prepared": true
+    "type": "OWNER_V5_FAILED_RECOVERY_AND_HANDOVER_OUTPUT",
+    "source": {
+      "repository": "XandXander/aeroventa",
+      "branch": "aeroventa/hiend-seo-owner-recovery-2026-10-13",
+      "commit": "8508e43d10ff28693623ce30bb42a31b870aea09",
+      "path": "scripts/admin/pr12-cms-license-egress.py",
+      "sha256": "b27bf285d11bab3983de07d4c1c341815ddda98702e96074768071acae2a4f66",
+      "immutable_readback_exact": true
+    },
+    "primary_traceback_received": true,
+    "no_new_diagnostic_requested": true,
+    "ci_run": 53017095181,
+    "root_execution_pending": true,
+    "owner_oig_activation_pending": true,
+    "reader_restored": false
   },
   "cms_route_maintenance": {
     "status": "OWNER_APPLIED_PENDING_AUTHENTICATED_HTTP_ACCEPTANCE",
@@ -134,8 +142,8 @@
     "reason": "Directus missing-item GET returns403; use exact filtered collection GET200/empty instead"
   },
   "continue_from": {
-    "gate": "ROOT_ONLY_PRIMARY_PROXY_TRACEBACK_REQUIRED",
-    "next": "Obtain only primary root journal traceback; full failed rollback/proxy/current-layer audit before single protected root continuation; then mandatory Owner OIG, nine READ, preview/release/rollback",
+    "gate": "OWNER_V5_FAILED_RECOVERY_AND_HANDOVER_OUTPUT",
+    "next": "Run ONE pinned V5 root recovery+handover; actual original pong, current layer backups, narrow proxy successor guard and restricted egress ready readback; mandatory Owner OIG; exact nine READ and denials; real Astro preview desktop/mobile; separately approved release/readback/rollback",
     "root_cleanup": "ONLY_AFTER_EDITOR_ACCEPTANCE_AND_PURPOSE_VERIFICATION"
   },
   "reader_recovery_latest": {
@@ -155,20 +163,20 @@
     "new_secret_generated": false
   },
   "license_egress": {
-    "status": "V4_FAILED_PARTIAL_ROLLBACK_PRIMARY_JOURNAL_REQUIRED",
+    "status": "FAILED_V4_RECOVERY_AND_PROTECTED_HANDOVER_PREPARED",
     "source": {
       "repository": "XandXander/aeroventa",
       "branch": "aeroventa/hiend-seo-owner-recovery-2026-10-13",
-      "commit": "9e92995c5a716d5c1be1582b27a8e7c970317743",
+      "commit": "8508e43d10ff28693623ce30bb42a31b870aea09",
       "path": "scripts/admin/pr12-cms-license-egress.py",
-      "sha256": "66cf6b212536cfbd3da3bca33f980ab17cd224ce4b29e7395639ca931d417a5a",
+      "sha256": "b27bf285d11bab3983de07d4c1c341815ddda98702e96074768071acae2a4f66",
       "immutable_readback_exact": true
     },
     "ci": {
-      "run_id": 53007815872,
-      "job_id": 164129822749,
+      "run_id": 53017095181,
+      "job_id": 164160868004,
       "result": "PASS",
-      "scope": "New default-normalization, ownership mapping/tamper rejection, retained-artifact-only resume, CMS-only proxy reset, existing history/rollback regression; real systemd graph validation; real nft --check with residual named set present",
+      "scope": "Exact live proxy patched with strict trusted-successor exception; unauthorized phase/identity/third network refused; failed socket targeted reset; original and rollback errors preserved separately without stderr secrets; existing history/ownership/capability/systemd/nft regression",
       "no_new_containers_or_images": true,
       "production_acceptance": false
     },
@@ -236,6 +244,33 @@
         "literal Config.Image directus/directus:12.1.1",
         "only wo-recovery network"
       ]
+    },
+    "actual_primary_error": {
+      "evidence_library_file": "libfile_c6e0aca6bd548191bab5ca60018d2dc0",
+      "unit": "wo-directus.service",
+      "utc": "2026-12-31 17:33:28.217573–17:33:29.129017",
+      "file": "/usr/local/sbin/wo-directus",
+      "line": 8,
+      "type": "AssertionError",
+      "cause": "Literal Config.Image directus/directus:12.1.1 rejected snapshot digest; DB env unchanged",
+      "second_incompatible_guard": "Line9 single-network predicate would reject approved dual-network successor; not the first executed traceback",
+      "no_more_forensic_read_required": true
+    },
+    "unit_compatibility": {
+      "read_only_run": 53015817658,
+      "job_id": 164156622351,
+      "user": "wo-recover UID997",
+      "service_sha256": "0de0108ac52ed70dcd4718e6ea861584160cb7588194ce4c18ec20cd1c5ccb16",
+      "socket_sha256": "8f95735e5a01a5318cf0f7087c76781598e0e624b78a37494a4948fed3530394",
+      "restrictions": [
+        "NoNewPrivileges=yes",
+        "ProtectSystem=strict",
+        "ProtectHome=yes",
+        "UMask=0077",
+        "RestrictAddressFamilies=AF_UNIX AF_INET AF_NETLINK"
+      ],
+      "socket_mode": "0600/root",
+      "effect": "New proxy deliberately reads no /root paths (hidden by ProtectHome); controller/native maintain main/native SHA checks. Proxy pins exact trusted0600 /srv receipt, current config/profile/image/endpoint, visible nft file and effective kernel markers before setns/uid drop. Unit files not changed."
     }
   }
 }
