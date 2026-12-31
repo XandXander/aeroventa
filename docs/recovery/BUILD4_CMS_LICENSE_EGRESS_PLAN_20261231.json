@@ -1,6 +1,6 @@
 {
   "format": "AEROVENTA_BUILD4_CMS_LICENSE_EGRESS_PLAN_V6",
-  "status": "V5_STOP_CURRENT_ENDPOINT_V6_PREPARED_NOT_INSTALLED",
+  "status": "V5_STOP_CURRENT_ENDPOINT_V6_CORRECTED_NOT_INSTALLED",
   "owner_scope": "Permanent egress only for existing wo-cms to mandatory Directus12.1.1 licensing/telemetry; correct PUBLIC_URL; no key in command; preserve other services and fail-closed isolation",
   "verified_inputs": [
     {
@@ -24,16 +24,16 @@
   "source": {
     "repository": "XandXander/aeroventa",
     "branch": "aeroventa/hiend-seo-owner-recovery-2026-10-13",
-    "commit": "575b472e0ac9a49dc98efc3d54b29ddd47eef441",
+    "commit": "58257dbda28343dfe7a68c61e07e008772c7e284",
     "path": "scripts/admin/pr12-cms-license-egress.py",
-    "sha256": "5b1de8636bd0a9ec1d2f4ba8961509a9c3f7931d2414f90277f33b0a20e8cbf1",
+    "sha256": "0613a00a548ddc7b79ae704ef7967498aebe1a96345b5fe2c8ad33a147f64844",
     "immutable_readback_exact": true
   },
   "proof": {
-    "run_id": 53024115367,
-    "job_id": 164184275632,
+    "run_id": 53027065756,
+    "job_id": 164194095152,
     "result": "PASS",
-    "scope": "Actual preflight_current entry; stopped operational MAC ignored; DesiredMacAddress/IPAM/GwPriority drift refused; failed and rolled_back resume; original recovery precedes candidate preflight; pause before diff; existing successor/rollback/systemd/nft regression",
+    "scope": "Unknown WAN IP/MAC fail-close before start; owned-file and stopped/restart=no proof before isolation removal; monotonic NextElapseUSecMonotonic remaining time and nft expires; plus prior V6 preflight/recovery/pause-before-diff and nft syntax",
     "no_new_containers_or_images": true,
     "production_acceptance": false
   },

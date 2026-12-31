@@ -66,7 +66,7 @@
     "tested_css_sha256": "8b80f197152f0e620e963647291b73abca833e6cd565e289892e7ce14c98c5e7"
   },
   "acceptance": "OPEN",
-  "next_action": "Run ONE pinned V6 root resume; independent original access, persisted endpoint proof, fail-closed handover and restricted systemd refresh; mandatory Owner OIG; exact nine READ and denials; real Astro preview desktop/mobile; separately approved release/readback/rollback",
+  "next_action": "Run ONE pinned corrected V6 root resume 58257db; independent original access, unknown IP/MAC fail-close before start, stopped-candidate proof before isolation removal, monotonic timer and nft expiry; mandatory Owner OIG; exact nine READ and denials; real Astro preview desktop/mobile; separately approved release/readback/rollback",
   "last_updated_msk_date": "2026-12-31",
   "latest_source_before_this_checkpoint": "3ec7157921a0000428656850f571a3c7834de14c",
   "installed_patches": [
@@ -102,15 +102,15 @@
     "source": {
       "repository": "XandXander/aeroventa",
       "branch": "aeroventa/hiend-seo-owner-recovery-2026-10-13",
-      "commit": "575b472e0ac9a49dc98efc3d54b29ddd47eef441",
+      "commit": "58257dbda28343dfe7a68c61e07e008772c7e284",
       "path": "scripts/admin/pr12-cms-license-egress.py",
-      "sha256": "5b1de8636bd0a9ec1d2f4ba8961509a9c3f7931d2414f90277f33b0a20e8cbf1",
+      "sha256": "0613a00a548ddc7b79ae704ef7967498aebe1a96345b5fe2c8ad33a147f64844",
       "immutable_readback_exact": true
     },
     "v5_actual_stop": "CURRENT_ENDPOINT",
     "primary_traceback_received": true,
     "no_new_diagnostic_requested": true,
-    "ci_run": 53024115367,
+    "ci_run": 53027065756,
     "root_execution_pending": true,
     "owner_oig_activation_pending": true,
     "reader_restored": false
@@ -144,7 +144,7 @@
   },
   "continue_from": {
     "gate": "OWNER_V6_INDEPENDENT_ORIGINAL_ACCESS_THEN_PROTECTED_HANDOVER",
-    "next": "Run ONE pinned V6 root resume; independent original pong/namespace, persisted endpoint proof, current layer backups, fail-closed handover, restricted systemd refresh; mandatory Owner OIG; exact nine READ and denials; real Astro preview desktop/mobile; separately approved release/readback/rollback",
+    "next": "Run ONE pinned corrected V6 58257db root resume; independent original pong/namespace, persisted endpoint proof, unknown IP/MAC fail-close before start, current layer backups, stopped-candidate proof before isolation removal, monotonic timer and nft expiry; mandatory Owner OIG; exact nine READ and denials; real Astro preview desktop/mobile; separately approved release/readback/rollback",
     "root_cleanup": "ONLY_AFTER_EDITOR_ACCEPTANCE_AND_PURPOSE_VERIFICATION"
   },
   "reader_recovery_latest": {
@@ -164,20 +164,20 @@
     "new_secret_generated": false
   },
   "license_egress": {
-    "status": "V5_STOP_CURRENT_ENDPOINT_V6_PREPARED_NOT_INSTALLED",
+    "status": "V5_STOP_CURRENT_ENDPOINT_V6_CORRECTED_NOT_INSTALLED",
     "source": {
       "repository": "XandXander/aeroventa",
       "branch": "aeroventa/hiend-seo-owner-recovery-2026-10-13",
-      "commit": "575b472e0ac9a49dc98efc3d54b29ddd47eef441",
+      "commit": "58257dbda28343dfe7a68c61e07e008772c7e284",
       "path": "scripts/admin/pr12-cms-license-egress.py",
-      "sha256": "5b1de8636bd0a9ec1d2f4ba8961509a9c3f7931d2414f90277f33b0a20e8cbf1",
+      "sha256": "0613a00a548ddc7b79ae704ef7967498aebe1a96345b5fe2c8ad33a147f64844",
       "immutable_readback_exact": true
     },
     "ci": {
-      "run_id": 53024115367,
-      "job_id": 164184275632,
+      "run_id": 53027065756,
+      "job_id": 164194095152,
       "result": "PASS",
-      "scope": "V6 actual preflight_current; DesiredMacAddress vs stopped operational MAC; failed/rolled_back resume; original recovery before candidate preflight; pause before diff; existing successor/rollback/systemd/nft regression",
+      "scope": "Unknown WAN IP/MAC fail-close before start; owned-file and stopped/restart=no proof before isolation removal; monotonic timer remaining time and nft expires; prior V6 preflight/recovery; nft syntax",
       "no_new_containers_or_images": true,
       "production_acceptance": false
     },
