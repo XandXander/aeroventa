@@ -66,7 +66,7 @@
     "tested_css_sha256": "8b80f197152f0e620e963647291b73abca833e6cd565e289892e7ce14c98c5e7"
   },
   "acceptance": "OPEN",
-  "next_action": "Owner session is open in this Work browser. Reader recovery 53125559620 rolled back at POST /users 400 email. Install reader-repair.php from 03fee3d through the existing Beget panel, then retry one native nine-READ and Astro preview. Publication remains unapproved.",
+  "next_action": "Nine READ restored by run 53136074774. Real Astro preview remains blocked: publication approval is absent, and GitHub preview jobs cannot read the Beget-only CMS API. Publication remains unapproved.",
   "last_updated_msk_date": "2027-01-01",
   "latest_source_before_this_checkpoint": "3ec7157921a0000428656850f571a3c7834de14c",
   "installed_patches": [
@@ -114,8 +114,8 @@
     "root_execution_pending": false,
     "owner_oig_activation_pending": false,
     "owner_oig_activated": true,
-    "reader_restored": false,
-    "actual_result": "OIG_ACTIVATED_OWNER_EDITOR_SESSION_PENDING",
+    "reader_restored": true,
+    "actual_result": "EXISTING_READER_RESTORED_READ_ONLY",
     "checkpoint": "/srv/recovery/evidence/av-cms-license-v6-20261231T202257Z-6g94265m",
     "independent_oig_proof": {
       "server_info_source": "settings",
@@ -164,15 +164,17 @@
     "owner_evidence_library_id": "libfile_1b6e7faf8c2c81919256d187a93e62ff"
   },
   "reader_preflight_patch": {
-    "source": "bbcc16c0a61fed3400fa7aa34eb7d97cc5a2a27c",
+    "source": "03fee3d",
     "file": "aeroventa-admin/public_html/reader-repair.php",
-    "blob": "511b4a17c5bf34255256c060a2c2489bf2dfe88d",
-    "bytes": 11307,
+    "blob": "2fb5577679243608c37562062dc0b983d97d4b12",
+    "bytes": 13223,
+    "sha256": "5a353457607cfc7d8ec9b6d9b69db8402379238ef6e425d01aa0d57a18e50511",
+    "previous_sha256": "695b8925923c115f9bee9d68b774187e8d5f40567c80874f632fc39629d1780a",
     "installed": true,
     "persisted_readback_exact": true,
-    "native_php_ci": 52751220345,
-    "rollback_source": "9b2b0221683f6c61b1e6b61175b3b5193cecac26",
-    "reason": "Directus missing-item GET returns403; use exact filtered collection GET200/empty instead"
+    "native_php_ci": 53125975824,
+    "rollback_source": "bbcc16c0a61fed3400fa7aa34eb7d97cc5a2a27c",
+    "reason": "Directus 12.1.1 validates email whenever the create key is present, including null"
   },
   "continue_from": {
     "gate": "OWNER_V6_INDEPENDENT_ORIGINAL_ACCESS_THEN_PROTECTED_HANDOVER",
@@ -180,18 +182,26 @@
     "root_cleanup": "ONLY_AFTER_EDITOR_ACCEPTANCE_AND_PURPOSE_VERIFICATION"
   },
   "reader_recovery_latest": {
-    "run_id": 52793530367,
-    "job_id": 163412653879,
-    "source_sha": "1583797e214e01c702cbb65cab7aa38156138759",
-    "state": "FAILED_ROLLED_BACK",
-    "failure": {
-      "stage": "POST /permissions",
-      "http_status": 403,
-      "api_code": "RESOURCE_RESTRICTED",
-      "confirmed_upstream_category": "custom_permission_rules_enabled"
+    "run_id": 53136074774,
+    "job_id": 164543099566,
+    "source_sha": "c250a2409d21a0fdc0d8f76ffa7c5f777985d9aa",
+    "state": "COMPLETE",
+    "result": "EXISTING_READER_RESTORED_READ_ONLY",
+    "verified": {
+      "content_read": 49,
+      "images_read": 98,
+      "permission_rows": 9,
+      "collections_verified": 9,
+      "fields_match": true,
+      "mime_filter": true,
+      "write_denied": true,
+      "users_roles_requests_jobs_denied": true,
+      "studio_access": false,
+      "new_secret_generated": false
     },
-    "cleanup_evidence": "Native private receipt and owner UI message; no fresh SQL counts claimed",
-    "requests_after_failure": 0,
+    "prior_rollback_runs": [53129874810, 53132892702, 53133556208],
+    "prior_rollback_cause": "CMS edge omitted GET reader paths after content_categories; Traefik 404 never reached Directus",
+    "edge_sha256": "8be91afad0e57d41f217475480c68635db6c042c7e7f4635b3ba92422de8fb9d",
     "public_changes": 0,
     "new_secret_generated": false
   },
@@ -255,7 +265,7 @@
       "result": "CMS_LICENSE_EGRESS_READY_OWNER_ACTIVATION_PENDING",
       "checkpoint": "/srv/recovery/evidence/av-cms-license-v6-20261231T202257Z-6g94265m",
       "original_private_access_recovered": true,
-      "reader_restored": false,
+      "reader_restored": true,
       "rollback": "python3 -I -B /srv/recovery/evidence/av-cms-license-v6-20261231T202257Z-6g94265m/maintenance.py rollback"
     },
     "latest_actual": {
