@@ -66,8 +66,8 @@
     "tested_css_sha256": "8b80f197152f0e620e963647291b73abca833e6cd565e289892e7ce14c98c5e7"
   },
   "acceptance": "OPEN",
-  "next_action": "V6 058267f actual READY. Do not rerun V6/V5/58257db. Owner private OIG via http://127.0.0.1:18055/admin/settings/license; then exact nine READ and denials; real Astro preview desktop/mobile; separately approved release/readback/rollback",
-  "last_updated_msk_date": "2026-12-31",
+  "next_action": "Owner signs in at https://admin.aeroventa.ru/ in this Work browser; then one native nine-READ recovery, rights, live-site/SEO sync without mutation, real edit/preview; publication only after separate approval",
+  "last_updated_msk_date": "2027-01-01",
   "latest_source_before_this_checkpoint": "3ec7157921a0000428656850f571a3c7834de14c",
   "installed_patches": [
     {
@@ -112,10 +112,27 @@
     "no_new_diagnostic_requested": true,
     "ci_run": 53031739004,
     "root_execution_pending": false,
-    "owner_oig_activation_pending": true,
+    "owner_oig_activation_pending": false,
+    "owner_oig_activated": true,
     "reader_restored": false,
-    "actual_result": "CMS_LICENSE_EGRESS_READY_OWNER_ACTIVATION_PENDING",
-    "checkpoint": "/srv/recovery/evidence/av-cms-license-v6-20261231T202257Z-6g94265m"
+    "actual_result": "OIG_ACTIVATED_OWNER_EDITOR_SESSION_PENDING",
+    "checkpoint": "/srv/recovery/evidence/av-cms-license-v6-20261231T202257Z-6g94265m",
+    "independent_oig_proof": {
+      "server_info_source": "settings",
+      "production_enabled": true,
+      "display_powered_by": "OIG",
+      "license_key_read": false,
+      "custom_permission_rules_enabled": "OWNER_CONFIRMED_INCLUDED"
+    },
+    "local_ssh": {
+      "key": "C:\\Users\\user\\.ssh\\work_online_peterhof_ed25519",
+      "login": "root@45.133.234.10",
+      "hostname": "yaygbkjqsl",
+      "socket": "/run/wo-directus.sock",
+      "socket_mode": "600 root",
+      "confirmed": true
+    },
+    "missing_permission": "Authenticated Owner session in https://admin.aeroventa.ru/ in this Work browser"
   },
   "cms_route_maintenance": {
     "status": "OWNER_APPLIED_PENDING_AUTHENTICATED_HTTP_ACCEPTANCE",
@@ -146,7 +163,7 @@
   },
   "continue_from": {
     "gate": "OWNER_V6_INDEPENDENT_ORIGINAL_ACCESS_THEN_PROTECTED_HANDOVER",
-    "next": "V6 058267f actual READY. Owner private OIG; exact nine READ and denials; real Astro preview desktop/mobile; separately approved release/readback/rollback",
+    "next": "Owner editor session; one native nine-READ recovery; real Astro preview desktop/mobile; separately approved release/readback/rollback",
     "root_cleanup": "ONLY_AFTER_EDITOR_ACCEPTANCE_AND_PURPOSE_VERIFICATION"
   },
   "reader_recovery_latest": {
@@ -166,7 +183,7 @@
     "new_secret_generated": false
   },
   "license_egress": {
-    "status": "CMS_LICENSE_EGRESS_READY_OWNER_ACTIVATION_PENDING",
+    "status": "OIG_ACTIVATED_OWNER_EDITOR_SESSION_PENDING",
     "source": {
       "repository": "XandXander/aeroventa",
       "branch": "aeroventa/hiend-seo-owner-recovery-2026-10-13",

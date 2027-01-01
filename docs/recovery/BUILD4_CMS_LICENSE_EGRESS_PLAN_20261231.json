@@ -1,6 +1,6 @@
 {
   "format": "AEROVENTA_BUILD4_CMS_LICENSE_EGRESS_PLAN_V6",
-  "status": "CMS_LICENSE_EGRESS_READY_OWNER_ACTIVATION_PENDING",
+  "status": "OIG_ACTIVATED_OWNER_EDITOR_SESSION_PENDING",
   "owner_scope": "Permanent egress only for existing wo-cms to mandatory Directus12.1.1 licensing/telemetry; correct PUBLIC_URL; no key in command; preserve other services and fail-closed isolation",
   "verified_inputs": [
     {
