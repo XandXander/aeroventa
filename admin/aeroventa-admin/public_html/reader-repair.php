@@ -90,7 +90,8 @@ function avReaderRepairCallback(string $method):never {
         $call('POST','/roles',['id'=>AV_READER_ROLE,'name'=>'AEROVENTA Build Reader','policies'=>[['policy'=>AV_READER_POLICY]]]);$created[]='/roles/'.AV_READER_ROLE;
         $permissions=$call('POST','/permissions',avReaderPermissions());
         foreach(($permissions['data']['data']??[]) as $p){if(isset($p['id']))$receipts[]=$p['id'];}
-        $call('POST','/users',['id'=>AV_READER_USER,'first_name'=>'AEROVENTA Build Reader','status'=>'active','email'=>null,'password'=>null,'role'=>AV_READER_ROLE,'token'=>$token]);$created[]='/users/'.AV_READER_USER;
+        // Directus 12.1.1 UsersService.createOne validates email whenever the key is present, including null.
+        $call('POST','/users',['id'=>AV_READER_USER,'first_name'=>'AEROVENTA Build Reader','status'=>'active','role'=>AV_READER_ROLE,'token'=>$token]);$created[]='/users/'.AV_READER_USER;
         $read=cms('GET','/items/content?fields=id,title&limit=100',null,$token);$files=cms('GET','/files?fields=id,type&limit=100',null,$token);
         if($read['status']!==200||!is_array($read['data']['data']??null)||count($read['data']['data'])<49||$files['status']!==200||count($files['data']['data']??[])<98)throw new RuntimeException('Reader required content/media access not confirmed');
         foreach(avReaderPositiveRoutes() as $collection=>$route){$one=cms('GET',$route,null,$token);if($one['status']!==200||!array_key_exists('data',$one['data']??[]))throw new RuntimeException('Reader required collection read not confirmed');}

@@ -24,6 +24,7 @@ $normalized=avReaderExpectedNormalized();check(count($normalized)===9&&$normaliz
 check(count(avReaderPositiveRoutes())===9&&str_contains(avReaderPositiveRoutes()['project_details'],'fields=id%2Ccontent_id%2Cgallery'),'Positive route fields');
 $src=file_get_contents(__DIR__.'/../admin/aeroventa-admin/public_html/reader-repair.php');
 check(str_contains($src,'fields=collection,action,fields,permissions')&&str_contains($src,'analytics_config')&&str_contains($src,'application/pdf'),'Exact permission and negative readback');
+check(str_contains($src,"'role'=>AV_READER_ROLE,'token'=>\$token]")&&!str_contains($src,"'email'=>null")&&!str_contains($src,"'password'=>null"),'Directus 12.1.1 user create omits null email/password');
 // Standard JWT library: actual RSA signature, tamper denial, wrong-key denial.
 $key=openssl_pkey_new(['private_key_bits'=>2048,'private_key_type'=>OPENSSL_KEYTYPE_RSA]);check($key!==false,'RSA fixture key');openssl_pkey_export($key,$pem);$pub=openssl_pkey_get_details($key)['key'];
 $jwt=\Firebase\JWT\JWT::encode((array)$claims,$pem,'RS256');$verified=\Firebase\JWT\JWT::decode($jwt,new \Firebase\JWT\Key($pub,'RS256'));avGithubClaims($verified,$job,'build-reader-recovery');

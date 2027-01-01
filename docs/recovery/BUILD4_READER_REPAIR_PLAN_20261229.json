@@ -4,7 +4,7 @@
   "observed": {"database":"av_dec16","users":1,"users_with_static_token":0,"reader_roles":0,"reader_policies":0,"existing_actions_reader_http_status":403,"evidence_run":52524556580},
   "purpose":"Restore the previously intended read-only Astro build access in the existing CMS. No public release.",
   "credential":"Reuse ONLY the already configured DIRECTUS_STATIC_TOKEN from existing aeroventa Actions secrets; never generate, print, return or commit a new token.",
-  "user":{"id":"d2d63b18-4032-4ca9-aab5-581fdd1e7601","first_name":"AEROVENTA Build Reader","status":"active","email":null,"password":null},
+  "user":{"id":"d2d63b18-4032-4ca9-aab5-581fdd1e7601","first_name":"AEROVENTA Build Reader","status":"active","email":null,"password":null,"create_payload_omits_email_and_password":true,"reason":"Directus 12.1.1 UsersService.createOne validates email whenever the key is present, including null"},
   "role":{"id":"d2d63b18-4032-4ca9-aab5-581fdd1e7602","name":"AEROVENTA Build Reader"},
   "policy":{"id":"d2d63b18-4032-4ca9-aab5-581fdd1e7603","name":"AEROVENTA Build Reader","admin_access":false,"app_access":false},
   "read_collections":["content","content_blocks","content_block_map","content_categories","content_category_map","project_details","service_details","directus_files","site_settings"],
