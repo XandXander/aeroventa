@@ -66,7 +66,7 @@
     "tested_css_sha256": "8b80f197152f0e620e963647291b73abca833e6cd565e289892e7ce14c98c5e7"
   },
   "acceptance": "OPEN",
-  "next_action": "Owner signs in at https://admin.aeroventa.ru/ in this Work browser; then one native nine-READ recovery, rights, live-site/SEO sync without mutation, real edit/preview; publication only after separate approval",
+  "next_action": "CMS editor backend route restored. One Owner session can now reach Directus; then one native nine-READ recovery, rights, live-site/SEO sync without mutation, real edit/preview; publication only after separate approval",
   "last_updated_msk_date": "2027-01-01",
   "latest_source_before_this_checkpoint": "3ec7157921a0000428656850f571a3c7834de14c",
   "installed_patches": [
@@ -132,7 +132,20 @@
       "socket_mode": "600 root",
       "confirmed": true
     },
-    "missing_permission": "Authenticated Owner session in https://admin.aeroventa.ru/ in this Work browser"
+    "missing_permission": "Authenticated Owner session in https://admin.aeroventa.ru/ after the proven CMS backend route fix",
+    "branded_login": {
+      "status": "ROUTE_RESTORED_DIRECTUS_401_FOR_UNKNOWN_CREDENTIALS",
+      "cause": "Traefik resolved wo-cms to isolated WAN 172.19.255.254 because V6 GwPriority selects that endpoint; recovery 172.18.0.5 answered pong",
+      "change": "CMS edge backend URL only: http://wo-cms.wo-recovery:8055",
+      "edge_sha256": "551383c5698aa06136acf4757f6ceca5d869f8ba016e9b8e6085ed10c378dc96",
+      "previous_sha256": "946941ff06ce0ac3e0a1bfe29ac4b5ecfbb9aebe092d80fed45be8924de2a62b",
+      "backup": "/srv/recovery/evidence/av-cms-edge-backend-20270101T094904Z",
+      "generator_sha256": "97e4c564f1f96eb7baec0172b7709db7c8e4b3ebfa9d68314a1a417250765738",
+      "directus_journal": "2027-01-01T09:49:57Z POST /auth/login 401",
+      "owner_login_repeated": false,
+      "password_changed": false,
+      "v6_rerun": false
+    }
   },
   "cms_route_maintenance": {
     "status": "OWNER_APPLIED_PENDING_AUTHENTICATED_HTTP_ACCEPTANCE",
