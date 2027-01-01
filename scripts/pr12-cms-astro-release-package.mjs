@@ -109,7 +109,7 @@ async function generate() {
        throw Error('Managed CMS block has not been fact-checked: '+p);
      const essential=text=>[...text.matchAll(/<(?:script|link)\b[^>]*\b(?:src|href)\s*=\s*["']([^"']+)["']/gi)].map(m=>m[1]).join('|');
      if (essential(original.toString('utf8')) !== essential(html))
-       throw Error('Scripts/styles changed unexpectedly: '+p);
+       throw Error('Scripts/styles changed unexpectedly: '+p+' live='+essential(original.toString('utf8'))+' candidate='+essential(html));
      if (!managed && signature(original.toString('utf8')) !== signature(html))
        throw Error('Accepted live DOM structure differs from Astro candidate: '+p);
      const oldImages=[...original.toString('utf8').matchAll(/<img\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/gi)].map(m=>m[1]);
