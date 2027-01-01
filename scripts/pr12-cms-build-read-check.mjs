@@ -6,7 +6,7 @@ const routes={
   content:'/items/content?fields=id,path,status&limit=1',
   content_blocks:'/items/content_blocks?fields=id,block_type&limit=1',
   content_block_map:'/items/content_block_map?fields=id,content_id&limit=1',
-  content_categories:'/items/content_categories?fields=id,title&limit=1',
+  content_categories:'/items/content_categories?fields=id,name&limit=1',
   content_category_map:'/items/content_category_map?fields=id,content_id&limit=1',
   project_details:'/items/project_details?fields=id,content_id,gallery&limit=1',
   service_details:'/items/service_details?fields=id,content_id&limit=1',

@@ -36,7 +36,15 @@ export async function cmsBuildFetch(url,{binary=false}={}){
 
 export async function cmsBuildJson(url){
   const response=await cmsBuildFetch(url);
-  if(!response.ok)throw Error('Closed CMS read HTTP '+response.status+' '+cmsRoute(url).split('?')[0]);
+  if(!response.ok){
+    let detail='';
+    try{
+      const payload=await response.clone().json();
+      const message=payload?.errors?.[0]?.message||payload?.error||'';
+      if(typeof message==='string'&&message)detail=' '+message.slice(0,180);
+    }catch{}
+    throw Error('Closed CMS read HTTP '+response.status+' '+cmsRoute(url).split('?')[0]+detail);
+  }
   return response.json();
 }
 
