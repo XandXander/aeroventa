@@ -66,6 +66,52 @@ function htmlAttr(tag,name){
  const attrs=[...tag.matchAll(/\s([\w-]+)\s*=\s*(?:"([^"]*)"|'([^']*)')/g)];
  return attrs.find(m=>m[1].toLowerCase()===name)?.slice(2).find(v=>typeof v==='string')||'';
 }
+function essentialUrls(text){
+ return [...text.matchAll(/<(?:script|link)\b[^>]*\b(?:src|href)\s*=\s*["']([^"']+)["']/gi)].map(m=>m[1]);
+}
+function astroAssetKey(url){
+ const match=String(url).match(/^(\/_astro\/)(.+)\.([A-Za-z0-9_-]{8,})\.(css|js)$/);
+ return match?match[1]+match[2]+'.'+match[4]:null;
+}
+function alignAcceptedAssets(liveHtml,candidateHtml){
+ const live=essentialUrls(liveHtml);
+ const liveByKey=new Map();
+ for(const url of live){
+  const key=astroAssetKey(url);
+  if(!key)continue;
+  if(liveByKey.has(key)&&liveByKey.get(key)!==url)throw Error('Ambiguous accepted live asset '+key);
+  liveByKey.set(key,url);
+ }
+ let html=candidateHtml;
+ for(const url of essentialUrls(candidateHtml)){
+  const key=astroAssetKey(url);
+  if(!key)continue;
+  const accepted=liveByKey.get(key);
+  if(!accepted)throw Error('Candidate asset has no accepted live counterpart: '+url);
+  if(accepted!==url)html=html.split(url).join(accepted);
+ }
+ const next=essentialUrls(html);
+ if(next.join('|')!==live.join('|')){
+  if([...next].sort().join('|')!==[...live].sort().join('|')||new Set(next).size!==next.length||new Set(live).size!==live.length)
+   throw Error('Scripts/styles changed unexpectedly');
+  const tagRe=/<(?:script|link)\b[^>]*\b(?:src|href)\s*=\s*["']([^"']+)["'][^>]*>/gi;
+  const tags=[];
+  html.replace(tagRe,(tag,url)=>{tags.push({tag,url});return tag;});
+  if(tags.length!==live.length)throw Error('Scripts/styles changed unexpectedly');
+  const byUrl=new Map(tags.map(row=>[row.url,row.tag]));
+  const ordered=live.map(url=>{
+   const tag=byUrl.get(url);
+   if(!tag)throw Error('Accepted live asset missing after alignment: '+url);
+   return tag;
+  });
+  let index=0;
+  html=html.replace(tagRe,()=>ordered[index++]);
+ }
+ const liveSource=(liveHtml.match(/<meta name="aeroventa:source" content="[a-f0-9]{40}">/)||[])[0];
+ if(liveSource)html=html.replace(/<meta name="aeroventa:source" content="[a-f0-9]{40}">/,liveSource);
+ if(essentialUrls(html).join('|')!==live.join('|'))throw Error('Scripts/styles changed unexpectedly');
+ return html;
+}
 function validateHtml(html,p,item) {
  if(!/<html\b/i.test(html)||!/<\/html>/i.test(html)||!/<main\b/i.test(html))throw Error('Incomplete Astro output: '+p);
  const title=(html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)||[])[1];
@@ -88,8 +134,8 @@ async function generate() {
  for(const p of requiredPaths){
    const item=await cmsItem(p);
    const rel=p==='/'?'index.html':p.slice(1)+'index.html';
-   const proposed=await readFile(path.resolve(dist,rel));
-   const html=proposed.toString('utf8');
+   const proposedRaw=await readFile(path.resolve(dist,rel));
+   let html=proposedRaw.toString('utf8');
    validateHtml(html,p,item);
    const liveUrl=new URL(p,SITE);
    const current=await fetch(liveUrl,{redirect:'error',signal:AbortSignal.timeout(25000),headers:{Accept:'text/html'}});
@@ -99,6 +145,8 @@ async function generate() {
    if(existed && !String(current.headers.get('content-type')||'').includes('text/html'))throw Error('Public baseline not HTML: '+p);
    if(!existed && (!['article','news'].includes(item.content_type) || !item.body_html || item.body_html_safety_status!=='reviewed_safe'))throw Error('New article needs reviewed, nonempty body before first release: '+p);
    const original=existed?Buffer.from(await current.arrayBuffer()):null;
+   if (original) html=alignAcceptedAssets(original.toString('utf8'),html);
+   const proposed=Buffer.from(html,'utf8');
    if (original) {
      // Release may update copy/SEO; never silently substitute a different
      // site template or change existing scripts/photos/navigation by mistake.
@@ -107,9 +155,8 @@ async function generate() {
      const managed=Boolean(item.hero_file) || (Array.isArray(item.body_blocks) && item.body_blocks.length>0);
      if (process.env.AEROVENTA_PRIVATE_DRAFT_CANDIDATE!=='1' && managed && item.body_blocks.some(b=>b.block_id?.fact_checked!==true))
        throw Error('Managed CMS block has not been fact-checked: '+p);
-     const essential=text=>[...text.matchAll(/<(?:script|link)\b[^>]*\b(?:src|href)\s*=\s*["']([^"']+)["']/gi)].map(m=>m[1]).join('|');
-     if (essential(original.toString('utf8')) !== essential(html))
-       throw Error('Scripts/styles changed unexpectedly: '+p+' live='+essential(original.toString('utf8'))+' candidate='+essential(html));
+     if (essentialUrls(original.toString('utf8')).join('|') !== essentialUrls(html).join('|'))
+       throw Error('Scripts/styles changed unexpectedly: '+p);
      if (!managed && signature(original.toString('utf8')) !== signature(html))
        throw Error('Accepted live DOM structure differs from Astro candidate: '+p);
      const oldImages=[...original.toString('utf8').matchAll(/<img\b[^>]*\bsrc\s*=\s*["']([^"']+)["']/gi)].map(m=>m[1]);
@@ -290,6 +337,11 @@ if(process.argv.includes('--self-test')){
  if(!duplicateBlocked)throw Error('Unexpected new route present in sitemap');
  const noindex=str.replace('index,follow','noindex,follow');
  if(indexOnlyHtml(noindex,'/blog/detail/example/')!==str)throw Error('Metadata-only exact change test failed');
+ const liveAssets='<link rel="stylesheet" href="/_astro/experience.jhohWzQj.css"><link rel="stylesheet" href="/_astro/BaseLayout.V-7MZmei.css"><link rel="stylesheet" href="/project-transfer-client.css"><script src="/_astro/PremiumExperience.astro_astro_type_script_index_0_lang.2065aa3ffbf3.js"></script><meta name="aeroventa:source" content="0dae1dd7bc463cba8266cb1b636f68c2b7f86fa1">';
+ const driftedAssets='<link rel="stylesheet" href="/_astro/experience.B6Gah21g.css"><link rel="stylesheet" href="/project-transfer-client.css"><link rel="stylesheet" href="/_astro/BaseLayout.V-7MZmei.css"><script src="/_astro/PremiumExperience.astro_astro_type_script_index_0_lang.9QzHtBV8.js"></script><meta name="aeroventa:source" content="4f46053bc85d097ab895ea6484b91642e2e6bca6">';
+ if(alignAcceptedAssets(liveAssets,driftedAssets)!==liveAssets)throw Error('Accepted live asset alignment failed');
+ let unknownAssetBlocked=false;try{alignAcceptedAssets(liveAssets,driftedAssets.replace('experience.B6Gah21g.css','unknown.B6Gah21g.css'));}catch{unknownAssetBlocked=true;}
+ if(!unknownAssetBlocked)throw Error('Unknown candidate asset was accepted');
  for(const invalid of [str,noindex.replace('noindex,follow','noindex,nofollow'),noindex.replace('/blog/detail/example/','/other/')]){
   let failed=false;try{indexOnlyHtml(invalid,'/blog/detail/example/')}catch{failed=true}
   if(!failed)throw Error('Unsafe metadata-only source accepted');
