@@ -1,0 +1,88 @@
+{
+  "format": "AEROVENTA_OWNER_PUBLIC_INDEX_POLICY_V1",
+  "version": "2026-12-27-all-public-48",
+  "owner_decision": "2026-12-27 17:03 MSK Owner: open all nontechnical public content now, preserve author text/URLs; editorial review is separate. Privacy remains noindex.",
+  "origin": "https://aeroventa.ru",
+  "accepted_semantic_blueprint_blob": "61d29c0cf960f78a19a6e5571274009c9f62919d",
+  "accepted_semantic_blueprint_source": "afc1cc10d75a1f434c51e173128d93f9b09e041a",
+  "base_live_label_source": "fb6969b5e38e43f2fb0074d29a3acce2d0674935",
+  "already_indexable_paths": [
+    "/",
+    "/about/",
+    "/blog/",
+    "/blog/detail/kafe-rimskogo-korsakova-3/",
+    "/blog/detail/kak-my-sdali-7-domov/",
+    "/blog/detail/kvartira-na-zhukova/",
+    "/blog/detail/montazh-ventilyatsii-v-karelii/",
+    "/blog/detail/ntff-polisan/",
+    "/blog/detail/restoran-v-zhk-leontevskiy-mys/",
+    "/blog/istorii-proektov/",
+    "/contact/",
+    "/faq/",
+    "/montazh-po-proektu/",
+    "/montazh-ventiliacii/",
+    "/obekt-bez-gotovogo-proekta/",
+    "/obekty/",
+    "/obekty/kvartiry-i-doma/",
+    "/obekty/magaziny-i-sklady/",
+    "/obekty/novostroyki/",
+    "/obekty/ofisy-i-kommerciya/",
+    "/obekty/proizvodstvo/",
+    "/obekty/restorany-i-kafe/",
+    "/portfolio/",
+    "/portfolio/obekt/akvilon-yanino/",
+    "/portfolio/obekt/apart-hotel/",
+    "/portfolio/obekt/college-obvodny/",
+    "/portfolio/obekt/eurospar-sestroretsk/",
+    "/portfolio/obekt/eurospar-vo/",
+    "/portfolio/obekt/himprom/",
+    "/portfolio/obekt/na-izluchine-nevy/",
+    "/portfolio/obekt/novatech/",
+    "/services/",
+    "/almaznoe-burenie/",
+    "/blog/obzory-i-intervyu/",
+    "/blog/poleznye-stati/",
+    "/covid-pritochnaya-ventilacia/",
+    "/news/",
+    "/news/istoriya-kompanii/",
+    "/news/korporativnaya-zhizn/",
+    "/news/znachimye-sobytiya/",
+    "/obekty/ofisy-i-kommercheskie-pomeshcheniya/",
+    "/obekty/sklady/",
+    "/vakansii/"
+  ],
+  "newly_indexable_paths": [
+    "/blog/detail/almaznoe-burenie-v-styazhke-pod-stoyaki-otopleniya/",
+    "/blog/detail/gorizontalnoe-almaznoe-burenie/",
+    "/blog/detail/kak-vytashchit-zastryavshuyu-koronku-iz-betona/",
+    "/blog/detail/novoe-almaznoe-burenie/",
+    "/blog/detail/stoimost-almaznogo-bureniya-kak-rasschitat-tsenu/"
+  ],
+  "deferred_noindex_paths": [
+    "/privacy/"
+  ],
+  "expected_before_sitemap_sha256": "fa3e3ea3bc5c976aa06175373aa361fdd87bfcca40851669dadcbed26a237e12",
+  "expected_before_html": [
+    {
+      "route": "/blog/detail/almaznoe-burenie-v-styazhke-pod-stoyaki-otopleniya/",
+      "sha256": "e6be5aa1a9b061e31c65297bd191a6c10a844695abc4ccaefc7c85ed3b12225f"
+    },
+    {
+      "route": "/blog/detail/gorizontalnoe-almaznoe-burenie/",
+      "sha256": "6c914b0fbdae098bc7993309f3736874298104d51287a7c66be258fb0624164c"
+    },
+    {
+      "route": "/blog/detail/kak-vytashchit-zastryavshuyu-koronku-iz-betona/",
+      "sha256": "f453a05c6e9730cc8026ca8fffd27c9bfafc259fa0d9362f50b9fba8fe908536"
+    },
+    {
+      "route": "/blog/detail/novoe-almaznoe-burenie/",
+      "sha256": "b0be7005b8f22b5eb38c301fa7ffffdf274af244a5a48798046d9998d6dbe3f3"
+    },
+    {
+      "route": "/blog/detail/stoimost-almaznogo-bureniya-kak-rasschitat-tsenu/",
+      "sha256": "14c829b8415fd86258fd5adc07a126d9d651e390c4cb8a1a8d6d21bd8e646e23"
+    }
+  ],
+  "policy_scope": "Public output indexability only. No CMS publication/status changes, no fixture preview indexing, no privacy/technical/alias resurrection."
+}

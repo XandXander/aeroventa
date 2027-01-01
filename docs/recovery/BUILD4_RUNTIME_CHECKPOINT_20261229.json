@@ -1,0 +1,326 @@
+{
+  "format": "AEROVENTA_BUILD4_RUNTIME_CHECKPOINT_V1",
+  "date_msk": "2026-12-29",
+  "source_sha": "a74d86b72efab00dc844235d40ad074879c389f5",
+  "installed_editor_source_sha": "233cb7db8fbbe5ca729ec44739fd4cb903cf3431",
+  "installer_run": 52529268664,
+  "bootstrap_native_ci_run": 52531773461,
+  "installer_artifact_id": 18148402139,
+  "installer_sha256": "c4b41f4d2ff8248a52535ff77c9324f935c7792d00f486b144ea7177b87a2fbd",
+  "hosting_backup": {
+    "path": "aeroventa-admin/AEROVENTA_ADMIN_BEFORE_BUILD4_20261229.zip",
+    "observed_size": "1.5 MB",
+    "observed_mode": "600",
+    "observed_timestamp_msk": "2026-12-29 16:21:43",
+    "scope": [
+      "private",
+      "public_html"
+    ],
+    "status": "CREATED_UI_OBSERVED",
+    "restore_drill": "NOT_EXECUTED"
+  },
+  "installation": {
+    "method": "owner-session one-shot pinned existing GitHub artifact",
+    "ui_receipt": "Комплект установлен: 233cb7db. Файлов: 26. Предыдущая админка сохранена вне public_html. Изменений CMS и публичного сайта: 0.",
+    "private_receipt_path": "aeroventa-admin/private/build4-install-233cb7db.json",
+    "previous_public_html": "aeroventa-admin/.build4-public-before-233cb7db",
+    "helper_path": "aeroventa-admin/public_html/build4-admin-update.php",
+    "status": "INSTALLER_SUCCESS_OBSERVED",
+    "live_authenticated_editor_acceptance": false
+  },
+  "reader_repair": {
+    "owner_approved": true,
+    "executed": true,
+    "restored": false,
+    "last_run": 52735155739,
+    "prior_failure_run": 52535805486,
+    "reason": "POST /policies returns routing404; reader system endpoints unavailable through accepted CMS edge.",
+    "private_prior_receipt": {
+      "state": "FAILED_ROLLED_BACK",
+      "created_ids": [],
+      "permission_ids": []
+    },
+    "exact_db_readback": {
+      "run": 52736390491,
+      "users": 0,
+      "roles": 0,
+      "policies": 0,
+      "permissions": 0
+    },
+    "native_gateway_inspect": {
+      "run": 52737227996,
+      "container": "wo-traefik-int",
+      "exit": 77
+    },
+    "new_key": false,
+    "cms_content_writes": 0
+  },
+  "public_release": false,
+  "cms_content_writes": 0,
+  "new_keys_generated": 0,
+  "source_ui": {
+    "mocked_api": true,
+    "checks": 147,
+    "fields_per_viewport": 2342,
+    "tested_js_sha256": "a70cd4afcdd0065dcd228bbc8bf355243dbd6da3f0c5f87dc75afac7f6119f73",
+    "tested_css_sha256": "8b80f197152f0e620e963647291b73abca833e6cd565e289892e7ce14c98c5e7"
+  },
+  "acceptance": "OPEN",
+  "next_action": "Nine READ restored by run 53136074774. Real Astro preview remains blocked: publication approval is absent, and GitHub preview jobs cannot read the Beget-only CMS API. Publication remains unapproved.",
+  "last_updated_msk_date": "2027-01-01",
+  "latest_source_before_this_checkpoint": "3ec7157921a0000428656850f571a3c7834de14c",
+  "installed_patches": [
+    {
+      "file": "public_html/github-job-auth.php",
+      "source": "e681d5ec2f1fc27cc324e80697144cf203a69d07",
+      "purpose": "confirmed CGI signed-header forwarding fix"
+    },
+    {
+      "file": "public_html/reader-repair.php",
+      "source": "9b2b0221683f6c61b1e6b61175b3b5193cecac26",
+      "purpose": "nonsecret API failure stage/status/code; actual runtime failure readback"
+    },
+    {
+      "file": "public_html/assets/app.js",
+      "source_git_blob": "b76f62394e285eb0da9ac440d5d7cc1ab3567e81",
+      "purpose": "confirmed async service-button re-enable fix",
+      "saved_bytes": 79463,
+      "whole_result_compared_before_write": true
+    }
+  ],
+  "owner_scope_exception": {
+    "pending": false,
+    "reason": "Original explicit prohibition on Traefik changes; runner denies gateway inspect.",
+    "plan": "docs/recovery/BUILD4_CMS_ROUTE_SCOPE_20261230.json",
+    "allowed_by_exception_if_approved": "ONLY existing CMS edge rule and its matching native generator; same accepted Beget source-IP guard and Directus administrator authentication; needed system endpoints only; no Studio/DNS/TLS/other services/keys changes.",
+    "approved": true,
+    "approved_date_msk": "2026-12-30",
+    "approved_plan_commit": "3ec7157921a0000428656850f571a3c7834de14c"
+  },
+  "current_gate": {
+    "type": "OWNER_V6_INDEPENDENT_ORIGINAL_ACCESS_THEN_PROTECTED_HANDOVER",
+    "source": {
+      "repository": "XandXander/aeroventa",
+      "branch": "aeroventa/hiend-seo-owner-recovery-2026-10-13",
+      "commit": "058267fe83c70d89a373733a765503b124ef33b7",
+      "path": "scripts/admin/pr12-cms-license-egress.py",
+      "sha256": "c6429414f2ad0da2c94461db276e7a242910f11f7158d1c6ca8b7f641c1bbdcf",
+      "immutable_readback_exact": true
+    },
+    "v5_actual_stop": "CURRENT_ENDPOINT",
+    "primary_traceback_received": true,
+    "no_new_diagnostic_requested": true,
+    "ci_run": 53031739004,
+    "root_execution_pending": false,
+    "owner_oig_activation_pending": false,
+    "owner_oig_activated": true,
+    "reader_restored": true,
+    "actual_result": "EXISTING_READER_RESTORED_READ_ONLY",
+    "checkpoint": "/srv/recovery/evidence/av-cms-license-v6-20261231T202257Z-6g94265m",
+    "independent_oig_proof": {
+      "server_info_source": "settings",
+      "production_enabled": true,
+      "display_powered_by": "OIG",
+      "license_key_read": false,
+      "custom_permission_rules_enabled": "OWNER_CONFIRMED_INCLUDED"
+    },
+    "local_ssh": {
+      "key": "C:\\Users\\user\\.ssh\\work_online_peterhof_ed25519",
+      "login": "root@45.133.234.10",
+      "hostname": "yaygbkjqsl",
+      "socket": "/run/wo-directus.sock",
+      "socket_mode": "600 root",
+      "confirmed": true
+    },
+    "missing_permission": "Authenticated Owner session in https://admin.aeroventa.ru/ after the proven CMS backend route fix",
+    "branded_login": {
+      "status": "ROUTE_RESTORED_DIRECTUS_401_FOR_UNKNOWN_CREDENTIALS",
+      "cause": "Traefik resolved wo-cms to isolated WAN 172.19.255.254 because V6 GwPriority selects that endpoint; recovery 172.18.0.5 answered pong",
+      "change": "CMS edge backend URL only: http://wo-cms.wo-recovery:8055",
+      "edge_sha256": "551383c5698aa06136acf4757f6ceca5d869f8ba016e9b8e6085ed10c378dc96",
+      "previous_sha256": "946941ff06ce0ac3e0a1bfe29ac4b5ecfbb9aebe092d80fed45be8924de2a62b",
+      "backup": "/srv/recovery/evidence/av-cms-edge-backend-20270101T094904Z",
+      "generator_sha256": "97e4c564f1f96eb7baec0172b7709db7c8e4b3ebfa9d68314a1a417250765738",
+      "directus_journal": "2027-01-01T09:49:57Z POST /auth/login 401",
+      "owner_login_repeated": false,
+      "password_changed": false,
+      "v6_rerun": false
+    }
+  },
+  "cms_route_maintenance": {
+    "status": "OWNER_APPLIED_PENDING_AUTHENTICATED_HTTP_ACCEPTANCE",
+    "rejected_source": "8e900c2df9dfaa0857b53f42ac9cc40abb309b86",
+    "rejected_reason": "Host-namespace first-container-IP socket probe timed out before backup/config write; exact packet-path cause unproven",
+    "evidence_library_id": "libfile_52906481a548819180e1a14207c03726",
+    "source": "9b59f0465076ffac79ff1f4ece16e986721d39e0",
+    "script_sha256": "b954d1a96d999c147a80fb2fc2983e47e9dd8dec52d869e1b38b13f8b80d9ff3",
+    "configuration_before_sha256": "08826c208e1b0c92470b4ce67d041f350415f193ab18f93bd9ed80d23380c1c4",
+    "configuration_candidate_sha256": "946941ff06ce0ac3e0a1bfe29ac4b5ecfbb9aebe092d80fed45be8924de2a62b",
+    "generator_changed": false,
+    "network_probes_from_vps": false,
+    "successful_output_state": "CMS_ROUTE_WRITTEN_PENDING_BEGET_READBACK",
+    "runtime_acceptance": "OWNER_SCREENSHOT_CONFIG_AND_CONTAINER_VISIBLE_HASH_MATCH_NO_RESTART",
+    "next": "Owner Moba output; existing Beget PHP authenticated endpoint/read-only reader acceptance; then private Astro preview",
+    "owner_evidence_library_id": "libfile_1b6e7faf8c2c81919256d187a93e62ff"
+  },
+  "reader_preflight_patch": {
+    "source": "03fee3d",
+    "file": "aeroventa-admin/public_html/reader-repair.php",
+    "blob": "2fb5577679243608c37562062dc0b983d97d4b12",
+    "bytes": 13223,
+    "sha256": "5a353457607cfc7d8ec9b6d9b69db8402379238ef6e425d01aa0d57a18e50511",
+    "previous_sha256": "695b8925923c115f9bee9d68b774187e8d5f40567c80874f632fc39629d1780a",
+    "installed": true,
+    "persisted_readback_exact": true,
+    "native_php_ci": 53125975824,
+    "rollback_source": "bbcc16c0a61fed3400fa7aa34eb7d97cc5a2a27c",
+    "reason": "Directus 12.1.1 validates email whenever the create key is present, including null"
+  },
+  "continue_from": {
+    "gate": "OWNER_V6_INDEPENDENT_ORIGINAL_ACCESS_THEN_PROTECTED_HANDOVER",
+    "next": "Owner editor session; one native nine-READ recovery; real Astro preview desktop/mobile; separately approved release/readback/rollback",
+    "root_cleanup": "ONLY_AFTER_EDITOR_ACCEPTANCE_AND_PURPOSE_VERIFICATION"
+  },
+  "reader_recovery_latest": {
+    "run_id": 53136074774,
+    "job_id": 164543099566,
+    "source_sha": "c250a2409d21a0fdc0d8f76ffa7c5f777985d9aa",
+    "state": "COMPLETE",
+    "result": "EXISTING_READER_RESTORED_READ_ONLY",
+    "verified": {
+      "content_read": 49,
+      "images_read": 98,
+      "permission_rows": 9,
+      "collections_verified": 9,
+      "fields_match": true,
+      "mime_filter": true,
+      "write_denied": true,
+      "users_roles_requests_jobs_denied": true,
+      "studio_access": false,
+      "new_secret_generated": false
+    },
+    "prior_rollback_runs": [53129874810, 53132892702, 53133556208],
+    "prior_rollback_cause": "CMS edge omitted GET reader paths after content_categories; Traefik 404 never reached Directus",
+    "edge_sha256": "8be91afad0e57d41f217475480c68635db6c042c7e7f4635b3ba92422de8fb9d",
+    "public_changes": 0,
+    "new_secret_generated": false
+  },
+  "license_egress": {
+    "status": "OIG_ACTIVATED_OWNER_EDITOR_SESSION_PENDING",
+    "source": {
+      "repository": "XandXander/aeroventa",
+      "branch": "aeroventa/hiend-seo-owner-recovery-2026-10-13",
+      "commit": "058267fe83c70d89a373733a765503b124ef33b7",
+      "path": "scripts/admin/pr12-cms-license-egress.py",
+      "sha256": "c6429414f2ad0da2c94461db276e7a242910f11f7158d1c6ca8b7f641c1bbdcf",
+      "immutable_readback_exact": true
+    },
+    "ci": {
+      "run_id": 53031739004,
+      "job_id": 164209565613,
+      "result": "PASS",
+      "scope": "Typed busctl uint64 NextElapseUSecMonotonic; live duration format rejected; start-window unknown drop; permanent CMS-only policy; nft --check permanent and start rulesets; prior V6 preflight/recovery/stop-proof/nft expires",
+      "no_new_containers_or_images": true,
+      "production_acceptance": false
+    },
+    "root_plan": "docs/recovery/BUILD4_CMS_LICENSE_EGRESS_PLAN_20261231.json",
+    "actual_read_bundle": {
+      "evidence_library_file": "libfile_d177713d34e48191931f34e2fd5aa214",
+      "receipt_sha256": "cef7580f402975d94e3f93edcd2683d2ff6fad807f0e6eb326d2f42e43be8e59",
+      "checkpoint": "/srv/recovery/evidence/av-cms-license-20261231T135919Z-zgv21ac_",
+      "phase": "rolled_back",
+      "original": "095c3f4bc4dcd5bf770205f1b6bdbcb6c1e65ff3f87ad9fd9fa411479c1dc14a",
+      "candidate": "7c31c5b40975e64043b9b0bdf6c583c288be8b2ecbf05d1b973e3ee8624095c3",
+      "candidate_never_started": true,
+      "snapshot": "sha256:e18c5f99532a27c56e51d7e22d4861079cfb039e511ad5973da69b8ff9ee4b1f",
+      "docker": {
+        "Version": "29.1.3",
+        "ApiVersion": "1.52",
+        "MinAPIVersion": "1.44",
+        "driver": "overlay2",
+        "userns": true,
+        "cgroups": "v2/systemd"
+      },
+      "original_profile_and_daemon_unchanged": true,
+      "config_diff": [],
+      "host_config_diff": [
+        "OomKillDisable null -> false",
+        "RestartPolicy unless-stopped -> no from rollback"
+      ],
+      "same_uploads_volume": true,
+      "file_proof_old_checker": "FAILED SNAPSHOT_FILE_METADATA; byte/owner equivalence NOT yet established by runtime evidence",
+      "socket": {
+        "service": "wo-directus.service",
+        "socket": "wo-directus.socket",
+        "helper": "/usr/local/sbin/wo-directus",
+        "sha256": "98ea194aaaa3a1735031318a742afbadfd482ff508184761460aabf1520ec11a",
+        "behavior": "systemd socket activated, looks up current wo-cms, namespace-local 127.0.0.1:8055, proxy idle10s"
+      },
+      "current_wan_members": 4,
+      "rolled_back_added_units_absent": true
+    },
+    "new_source_installed": true,
+    "license_key_read": false,
+    "actual_ready": {
+      "result": "CMS_LICENSE_EGRESS_READY_OWNER_ACTIVATION_PENDING",
+      "checkpoint": "/srv/recovery/evidence/av-cms-license-v6-20261231T202257Z-6g94265m",
+      "original_private_access_recovered": true,
+      "reader_restored": true,
+      "rollback": "python3 -I -B /srv/recovery/evidence/av-cms-license-v6-20261231T202257Z-6g94265m/maintenance.py rollback"
+    },
+    "latest_actual": {
+      "receipt_phase": "failed",
+      "receipt_sha256": "68f544e1e5ee44af7c6bc6166b51f597c2b521613685334d2cd70d626f87193e",
+      "checkpoint": "/srv/recovery/evidence/av-cms-license-20261231T173306Z-l98mdqw7",
+      "original_running": true,
+      "candidate_reverted_exited": true,
+      "candidate_has_started": true,
+      "native_and_firewall_before_restored": true,
+      "private_socket": "failed service-start-limit-hit",
+      "private_service": "failed exit-code1",
+      "rollback_tail_complete": false,
+      "retained_runtime_layers": "Must preserve/verify; never-started V4 resume invalid"
+    },
+    "exact_proxy": {
+      "path": "/usr/local/sbin/wo-directus",
+      "sha256": "98ea194aaaa3a1735031318a742afbadfd482ff508184761460aabf1520ec11a",
+      "mode": "0644",
+      "retrieved_by": "authorized nonroot runner UID997",
+      "run": 53011521724,
+      "job": 164142278118,
+      "source": "docs/recovery/BUILD4_DIRECTUS_PROXY_ACTUAL_20261231.txt",
+      "source_commit": "5e3e68fce9f58d76cb257815e83af6b9056b4f7e",
+      "incompatible_conditions": [
+        "literal Config.Image directus/directus:12.1.1",
+        "only wo-recovery network"
+      ]
+    },
+    "actual_primary_error": {
+      "evidence_library_file": "libfile_c6e0aca6bd548191bab5ca60018d2dc0",
+      "unit": "wo-directus.service",
+      "utc": "2026-12-31 17:33:28.217573–17:33:29.129017",
+      "file": "/usr/local/sbin/wo-directus",
+      "line": 8,
+      "type": "AssertionError",
+      "cause": "Literal Config.Image directus/directus:12.1.1 rejected snapshot digest; DB env unchanged",
+      "second_incompatible_guard": "Line9 single-network predicate would reject approved dual-network successor; not the first executed traceback",
+      "no_more_forensic_read_required": true
+    },
+    "unit_compatibility": {
+      "read_only_run": 53015817658,
+      "job_id": 164156622351,
+      "user": "wo-recover UID997",
+      "service_sha256": "0de0108ac52ed70dcd4718e6ea861584160cb7588194ce4c18ec20cd1c5ccb16",
+      "socket_sha256": "8f95735e5a01a5318cf0f7087c76781598e0e624b78a37494a4948fed3530394",
+      "restrictions": [
+        "NoNewPrivileges=yes",
+        "ProtectSystem=strict",
+        "ProtectHome=yes",
+        "UMask=0077",
+        "RestrictAddressFamilies=AF_UNIX AF_INET AF_NETLINK"
+      ],
+      "socket_mode": "0600/root",
+      "effect": "New proxy deliberately reads no /root paths (hidden by ProtectHome); controller/native maintain main/native SHA checks. Proxy pins exact trusted0600 /srv receipt, current config/profile/image/endpoint, visible nft file and effective kernel markers before setns/uid drop. Unit files not changed."
+    }
+  }
+}

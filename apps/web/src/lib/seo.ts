@@ -9,7 +9,8 @@ export function canonicalUrl(path: string, override?: string | null): string {
 }
 
 export function robotsValue(content: ContentRecord): string {
-  const index = Boolean(content.robots_index && content.status === 'published' && content.owner_approved_at);
+  const privateCandidate = import.meta.env.AEROVENTA_PRIVATE_DRAFT_CANDIDATE === '1' && import.meta.env.AEROVENTA_RELEASE_MODE === 'incremental';
+  const index = Boolean(content.robots_index && (privateCandidate ? content.status === 'draft' && content.owner_approved_at === null : content.status === 'published' && content.owner_approved_at));
   const follow = content.robots_follow !== false;
   return `${index ? 'index' : 'noindex'},${follow ? 'follow' : 'nofollow'}`;
 }

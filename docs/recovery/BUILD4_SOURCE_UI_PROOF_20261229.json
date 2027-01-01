@@ -1,0 +1,1047 @@
+{
+  "format": "AEROVENTA_BUILD4_EDITOR_SOURCE_QA_V1",
+  "runtime_evidence": false,
+  "mocked_api": true,
+  "source_files_sha256": {
+    "app.js": "ee7d7a6a4d22f7b99b8899bfb5012a51d1f16c34d4a97c5e9d58f4143a6bf51c",
+    "app.css": "8b80f197152f0e620e963647291b73abca833e6cd565e289892e7ce14c98c5e7"
+  },
+  "route_checks": [
+    {
+      "route": "/about/",
+      "width": 1366,
+      "fields": 48,
+      "groups": 4,
+      "overflow": false
+    },
+    {
+      "route": "/almaznoe-burenie/",
+      "width": 1366,
+      "fields": 53,
+      "groups": 6,
+      "overflow": false
+    },
+    {
+      "route": "/blog/detail/almaznoe-burenie-v-styazhke-pod-stoyaki-otopleniya/",
+      "width": 1366,
+      "fields": 62,
+      "groups": 3,
+      "overflow": false
+    },
+    {
+      "route": "/blog/detail/gorizontalnoe-almaznoe-burenie/",
+      "width": 1366,
+      "fields": 78,
+      "groups": 3,
+      "overflow": false
+    },
+    {
+      "route": "/blog/detail/kafe-rimskogo-korsakova-3/",
+      "width": 1366,
+      "fields": 42,
+      "groups": 6,
+      "overflow": false
+    },
+    {
+      "route": "/blog/detail/kak-my-sdali-7-domov/",
+      "width": 1366,
+      "fields": 51,
+      "groups": 6,
+      "overflow": false
+    },
+    {
+      "route": "/blog/detail/kak-vytashchit-zastryavshuyu-koronku-iz-betona/",
+      "width": 1366,
+      "fields": 42,
+      "groups": 3,
+      "overflow": false
+    },
+    {
+      "route": "/blog/detail/kvartira-na-zhukova/",
+      "width": 1366,
+      "fields": 42,
+      "groups": 6,
+      "overflow": false
+    },
+    {
+      "route": "/blog/detail/montazh-ventilyatsii-v-karelii/",
+      "width": 1366,
+      "fields": 59,
+      "groups": 8,
+      "overflow": false
+    },
+    {
+      "route": "/blog/detail/novoe-almaznoe-burenie/",
+      "width": 1366,
+      "fields": 37,
+      "groups": 4,
+      "overflow": false
+    },
+    {
+      "route": "/blog/detail/ntff-polisan/",
+      "width": 1366,
+      "fields": 50,
+      "groups": 6,
+      "overflow": false
+    },
+    {
+      "route": "/blog/detail/restoran-v-zhk-leontevskiy-mys/",
+      "width": 1366,
+      "fields": 70,
+      "groups": 6,
+      "overflow": false
+    },
+    {
+      "route": "/blog/detail/stoimost-almaznogo-bureniya-kak-rasschitat-tsenu/",
+      "width": 1366,
+      "fields": 32,
+      "groups": 3,
+      "overflow": false
+    },
+    {
+      "route": "/blog/",
+      "width": 1366,
+      "fields": 68,
+      "groups": 3,
+      "overflow": false
+    },
+    {
+      "route": "/blog/istorii-proektov/",
+      "width": 1366,
+      "fields": 50,
+      "groups": 3,
+      "overflow": false
+    },
+    {
+      "route": "/blog/obzory-i-intervyu/",
+      "width": 1366,
+      "fields": 36,
+      "groups": 3,
+      "overflow": false
+    },
+    {
+      "route": "/blog/poleznye-stati/",
+      "width": 1366,
+      "fields": 54,
+      "groups": 4,
+      "overflow": false
+    },
+    {
+      "route": "/contact/",
+      "width": 1366,
+      "fields": 11,
+      "groups": 2,
+      "overflow": false
+    },
+    {
+      "route": "/covid-pritochnaya-ventilacia/",
+      "width": 1366,
+      "fields": 69,
+      "groups": 6,
+      "overflow": false
+    },
+    {
+      "route": "/faq/",
+      "width": 1366,
+      "fields": 108,
+      "groups": 8,
+      "overflow": false
+    },
+    {
+      "route": "/",
+      "width": 1366,
+      "fields": 134,
+      "groups": 9,
+      "overflow": false
+    },
+    {
+      "route": "/montazh-po-proektu/",
+      "width": 1366,
+      "fields": 51,
+      "groups": 5,
+      "overflow": false
+    },
+    {
+      "route": "/montazh-ventiliacii/",
+      "width": 1366,
+      "fields": 68,
+      "groups": 5,
+      "overflow": false
+    },
+    {
+      "route": "/news/",
+      "width": 1366,
+      "fields": 36,
+      "groups": 4,
+      "overflow": false
+    },
+    {
+      "route": "/news/istoriya-kompanii/",
+      "width": 1366,
+      "fields": 42,
+      "groups": 3,
+      "overflow": false
+    },
+    {
+      "route": "/news/korporativnaya-zhizn/",
+      "width": 1366,
+      "fields": 24,
+      "groups": 3,
+      "overflow": false
+    },
+    {
+      "route": "/news/znachimye-sobytiya/",
+      "width": 1366,
+      "fields": 36,
+      "groups": 3,
+      "overflow": false
+    },
+    {
+      "route": "/obekt-bez-gotovogo-proekta/",
+      "width": 1366,
+      "fields": 46,
+      "groups": 4,
+      "overflow": false
+    },
+    {
+      "route": "/obekty/",
+      "width": 1366,
+      "fields": 45,
+      "groups": 4,
+      "overflow": false
+    },
+    {
+      "route": "/obekty/kvartiry-i-doma/",
+      "width": 1366,
+      "fields": 58,
+      "groups": 6,
+      "overflow": false
+    },
+    {
+      "route": "/obekty/magaziny-i-sklady/",
+      "width": 1366,
+      "fields": 59,
+      "groups": 6,
+      "overflow": false
+    },
+    {
+      "route": "/obekty/novostroyki/",
+      "width": 1366,
+      "fields": 60,
+      "groups": 5,
+      "overflow": false
+    },
+    {
+      "route": "/obekty/ofisy-i-kommercheskie-pomeshcheniya/",
+      "width": 1366,
+      "fields": 27,
+      "groups": 3,
+      "overflow": false
+    },
+    {
+      "route": "/obekty/ofisy-i-kommerciya/",
+      "width": 1366,
+      "fields": 62,
+      "groups": 6,
+      "overflow": false
+    },
+    {
+      "route": "/obekty/proizvodstvo/",
+      "width": 1366,
+      "fields": 60,
+      "groups": 5,
+      "overflow": false
+    },
+    {
+      "route": "/obekty/restorany-i-kafe/",
+      "width": 1366,
+      "fields": 66,
+      "groups": 5,
+      "overflow": false
+    },
+    {
+      "route": "/obekty/sklady/",
+      "width": 1366,
+      "fields": 53,
+      "groups": 6,
+      "overflow": false
+    },
+    {
+      "route": "/portfolio/",
+      "width": 1366,
+      "fields": 98,
+      "groups": 5,
+      "overflow": false
+    },
+    {
+      "route": "/portfolio/obekt/akvilon-yanino/",
+      "width": 1366,
+      "fields": 18,
+      "groups": 4,
+      "overflow": false
+    },
+    {
+      "route": "/portfolio/obekt/apart-hotel/",
+      "width": 1366,
+      "fields": 17,
+      "groups": 4,
+      "overflow": false
+    },
+    {
+      "route": "/portfolio/obekt/college-obvodny/",
+      "width": 1366,
+      "fields": 18,
+      "groups": 4,
+      "overflow": false
+    },
+    {
+      "route": "/portfolio/obekt/eurospar-sestroretsk/",
+      "width": 1366,
+      "fields": 19,
+      "groups": 4,
+      "overflow": false
+    },
+    {
+      "route": "/portfolio/obekt/eurospar-vo/",
+      "width": 1366,
+      "fields": 19,
+      "groups": 4,
+      "overflow": false
+    },
+    {
+      "route": "/portfolio/obekt/himprom/",
+      "width": 1366,
+      "fields": 17,
+      "groups": 4,
+      "overflow": false
+    },
+    {
+      "route": "/portfolio/obekt/na-izluchine-nevy/",
+      "width": 1366,
+      "fields": 17,
+      "groups": 4,
+      "overflow": false
+    },
+    {
+      "route": "/portfolio/obekt/novatech/",
+      "width": 1366,
+      "fields": 17,
+      "groups": 4,
+      "overflow": false
+    },
+    {
+      "route": "/privacy/",
+      "width": 1366,
+      "fields": 13,
+      "groups": 1,
+      "overflow": false
+    },
+    {
+      "route": "/services/",
+      "width": 1366,
+      "fields": 81,
+      "groups": 5,
+      "overflow": false
+    },
+    {
+      "route": "/vakansii/",
+      "width": 1366,
+      "fields": 19,
+      "groups": 4,
+      "overflow": false
+    },
+    {
+      "route": "/about/",
+      "width": 390,
+      "fields": 48,
+      "groups": 4,
+      "overflow": false
+    },
+    {
+      "route": "/almaznoe-burenie/",
+      "width": 390,
+      "fields": 53,
+      "groups": 6,
+      "overflow": false
+    },
+    {
+      "route": "/blog/detail/almaznoe-burenie-v-styazhke-pod-stoyaki-otopleniya/",
+      "width": 390,
+      "fields": 62,
+      "groups": 3,
+      "overflow": false
+    },
+    {
+      "route": "/blog/detail/gorizontalnoe-almaznoe-burenie/",
+      "width": 390,
+      "fields": 78,
+      "groups": 3,
+      "overflow": false
+    },
+    {
+      "route": "/blog/detail/kafe-rimskogo-korsakova-3/",
+      "width": 390,
+      "fields": 42,
+      "groups": 6,
+      "overflow": false
+    },
+    {
+      "route": "/blog/detail/kak-my-sdali-7-domov/",
+      "width": 390,
+      "fields": 51,
+      "groups": 6,
+      "overflow": false
+    },
+    {
+      "route": "/blog/detail/kak-vytashchit-zastryavshuyu-koronku-iz-betona/",
+      "width": 390,
+      "fields": 42,
+      "groups": 3,
+      "overflow": false
+    },
+    {
+      "route": "/blog/detail/kvartira-na-zhukova/",
+      "width": 390,
+      "fields": 42,
+      "groups": 6,
+      "overflow": false
+    },
+    {
+      "route": "/blog/detail/montazh-ventilyatsii-v-karelii/",
+      "width": 390,
+      "fields": 59,
+      "groups": 8,
+      "overflow": false
+    },
+    {
+      "route": "/blog/detail/novoe-almaznoe-burenie/",
+      "width": 390,
+      "fields": 37,
+      "groups": 4,
+      "overflow": false
+    },
+    {
+      "route": "/blog/detail/ntff-polisan/",
+      "width": 390,
+      "fields": 50,
+      "groups": 6,
+      "overflow": false
+    },
+    {
+      "route": "/blog/detail/restoran-v-zhk-leontevskiy-mys/",
+      "width": 390,
+      "fields": 70,
+      "groups": 6,
+      "overflow": false
+    },
+    {
+      "route": "/blog/detail/stoimost-almaznogo-bureniya-kak-rasschitat-tsenu/",
+      "width": 390,
+      "fields": 32,
+      "groups": 3,
+      "overflow": false
+    },
+    {
+      "route": "/blog/",
+      "width": 390,
+      "fields": 68,
+      "groups": 3,
+      "overflow": false
+    },
+    {
+      "route": "/blog/istorii-proektov/",
+      "width": 390,
+      "fields": 50,
+      "groups": 3,
+      "overflow": false
+    },
+    {
+      "route": "/blog/obzory-i-intervyu/",
+      "width": 390,
+      "fields": 36,
+      "groups": 3,
+      "overflow": false
+    },
+    {
+      "route": "/blog/poleznye-stati/",
+      "width": 390,
+      "fields": 54,
+      "groups": 4,
+      "overflow": false
+    },
+    {
+      "route": "/contact/",
+      "width": 390,
+      "fields": 11,
+      "groups": 2,
+      "overflow": false
+    },
+    {
+      "route": "/covid-pritochnaya-ventilacia/",
+      "width": 390,
+      "fields": 69,
+      "groups": 6,
+      "overflow": false
+    },
+    {
+      "route": "/faq/",
+      "width": 390,
+      "fields": 108,
+      "groups": 8,
+      "overflow": false
+    },
+    {
+      "route": "/",
+      "width": 390,
+      "fields": 134,
+      "groups": 9,
+      "overflow": false
+    },
+    {
+      "route": "/montazh-po-proektu/",
+      "width": 390,
+      "fields": 51,
+      "groups": 5,
+      "overflow": false
+    },
+    {
+      "route": "/montazh-ventiliacii/",
+      "width": 390,
+      "fields": 68,
+      "groups": 5,
+      "overflow": false
+    },
+    {
+      "route": "/news/",
+      "width": 390,
+      "fields": 36,
+      "groups": 4,
+      "overflow": false
+    },
+    {
+      "route": "/news/istoriya-kompanii/",
+      "width": 390,
+      "fields": 42,
+      "groups": 3,
+      "overflow": false
+    },
+    {
+      "route": "/news/korporativnaya-zhizn/",
+      "width": 390,
+      "fields": 24,
+      "groups": 3,
+      "overflow": false
+    },
+    {
+      "route": "/news/znachimye-sobytiya/",
+      "width": 390,
+      "fields": 36,
+      "groups": 3,
+      "overflow": false
+    },
+    {
+      "route": "/obekt-bez-gotovogo-proekta/",
+      "width": 390,
+      "fields": 46,
+      "groups": 4,
+      "overflow": false
+    },
+    {
+      "route": "/obekty/",
+      "width": 390,
+      "fields": 45,
+      "groups": 4,
+      "overflow": false
+    },
+    {
+      "route": "/obekty/kvartiry-i-doma/",
+      "width": 390,
+      "fields": 58,
+      "groups": 6,
+      "overflow": false
+    },
+    {
+      "route": "/obekty/magaziny-i-sklady/",
+      "width": 390,
+      "fields": 59,
+      "groups": 6,
+      "overflow": false
+    },
+    {
+      "route": "/obekty/novostroyki/",
+      "width": 390,
+      "fields": 60,
+      "groups": 5,
+      "overflow": false
+    },
+    {
+      "route": "/obekty/ofisy-i-kommercheskie-pomeshcheniya/",
+      "width": 390,
+      "fields": 27,
+      "groups": 3,
+      "overflow": false
+    },
+    {
+      "route": "/obekty/ofisy-i-kommerciya/",
+      "width": 390,
+      "fields": 62,
+      "groups": 6,
+      "overflow": false
+    },
+    {
+      "route": "/obekty/proizvodstvo/",
+      "width": 390,
+      "fields": 60,
+      "groups": 5,
+      "overflow": false
+    },
+    {
+      "route": "/obekty/restorany-i-kafe/",
+      "width": 390,
+      "fields": 66,
+      "groups": 5,
+      "overflow": false
+    },
+    {
+      "route": "/obekty/sklady/",
+      "width": 390,
+      "fields": 53,
+      "groups": 6,
+      "overflow": false
+    },
+    {
+      "route": "/portfolio/",
+      "width": 390,
+      "fields": 98,
+      "groups": 5,
+      "overflow": false
+    },
+    {
+      "route": "/portfolio/obekt/akvilon-yanino/",
+      "width": 390,
+      "fields": 18,
+      "groups": 4,
+      "overflow": false
+    },
+    {
+      "route": "/portfolio/obekt/apart-hotel/",
+      "width": 390,
+      "fields": 17,
+      "groups": 4,
+      "overflow": false
+    },
+    {
+      "route": "/portfolio/obekt/college-obvodny/",
+      "width": 390,
+      "fields": 18,
+      "groups": 4,
+      "overflow": false
+    },
+    {
+      "route": "/portfolio/obekt/eurospar-sestroretsk/",
+      "width": 390,
+      "fields": 19,
+      "groups": 4,
+      "overflow": false
+    },
+    {
+      "route": "/portfolio/obekt/eurospar-vo/",
+      "width": 390,
+      "fields": 19,
+      "groups": 4,
+      "overflow": false
+    },
+    {
+      "route": "/portfolio/obekt/himprom/",
+      "width": 390,
+      "fields": 17,
+      "groups": 4,
+      "overflow": false
+    },
+    {
+      "route": "/portfolio/obekt/na-izluchine-nevy/",
+      "width": 390,
+      "fields": 17,
+      "groups": 4,
+      "overflow": false
+    },
+    {
+      "route": "/portfolio/obekt/novatech/",
+      "width": 390,
+      "fields": 17,
+      "groups": 4,
+      "overflow": false
+    },
+    {
+      "route": "/privacy/",
+      "width": 390,
+      "fields": 13,
+      "groups": 1,
+      "overflow": false
+    },
+    {
+      "route": "/services/",
+      "width": 390,
+      "fields": 81,
+      "groups": 5,
+      "overflow": false
+    },
+    {
+      "route": "/vakansii/",
+      "width": 390,
+      "fields": 19,
+      "groups": 4,
+      "overflow": false
+    },
+    {
+      "route": "/about/",
+      "width": 320,
+      "fields": 48,
+      "groups": 4,
+      "overflow": false
+    },
+    {
+      "route": "/almaznoe-burenie/",
+      "width": 320,
+      "fields": 53,
+      "groups": 6,
+      "overflow": false
+    },
+    {
+      "route": "/blog/detail/almaznoe-burenie-v-styazhke-pod-stoyaki-otopleniya/",
+      "width": 320,
+      "fields": 62,
+      "groups": 3,
+      "overflow": false
+    },
+    {
+      "route": "/blog/detail/gorizontalnoe-almaznoe-burenie/",
+      "width": 320,
+      "fields": 78,
+      "groups": 3,
+      "overflow": false
+    },
+    {
+      "route": "/blog/detail/kafe-rimskogo-korsakova-3/",
+      "width": 320,
+      "fields": 42,
+      "groups": 6,
+      "overflow": false
+    },
+    {
+      "route": "/blog/detail/kak-my-sdali-7-domov/",
+      "width": 320,
+      "fields": 51,
+      "groups": 6,
+      "overflow": false
+    },
+    {
+      "route": "/blog/detail/kak-vytashchit-zastryavshuyu-koronku-iz-betona/",
+      "width": 320,
+      "fields": 42,
+      "groups": 3,
+      "overflow": false
+    },
+    {
+      "route": "/blog/detail/kvartira-na-zhukova/",
+      "width": 320,
+      "fields": 42,
+      "groups": 6,
+      "overflow": false
+    },
+    {
+      "route": "/blog/detail/montazh-ventilyatsii-v-karelii/",
+      "width": 320,
+      "fields": 59,
+      "groups": 8,
+      "overflow": false
+    },
+    {
+      "route": "/blog/detail/novoe-almaznoe-burenie/",
+      "width": 320,
+      "fields": 37,
+      "groups": 4,
+      "overflow": false
+    },
+    {
+      "route": "/blog/detail/ntff-polisan/",
+      "width": 320,
+      "fields": 50,
+      "groups": 6,
+      "overflow": false
+    },
+    {
+      "route": "/blog/detail/restoran-v-zhk-leontevskiy-mys/",
+      "width": 320,
+      "fields": 70,
+      "groups": 6,
+      "overflow": false
+    },
+    {
+      "route": "/blog/detail/stoimost-almaznogo-bureniya-kak-rasschitat-tsenu/",
+      "width": 320,
+      "fields": 32,
+      "groups": 3,
+      "overflow": false
+    },
+    {
+      "route": "/blog/",
+      "width": 320,
+      "fields": 68,
+      "groups": 3,
+      "overflow": false
+    },
+    {
+      "route": "/blog/istorii-proektov/",
+      "width": 320,
+      "fields": 50,
+      "groups": 3,
+      "overflow": false
+    },
+    {
+      "route": "/blog/obzory-i-intervyu/",
+      "width": 320,
+      "fields": 36,
+      "groups": 3,
+      "overflow": false
+    },
+    {
+      "route": "/blog/poleznye-stati/",
+      "width": 320,
+      "fields": 54,
+      "groups": 4,
+      "overflow": false
+    },
+    {
+      "route": "/contact/",
+      "width": 320,
+      "fields": 11,
+      "groups": 2,
+      "overflow": false
+    },
+    {
+      "route": "/covid-pritochnaya-ventilacia/",
+      "width": 320,
+      "fields": 69,
+      "groups": 6,
+      "overflow": false
+    },
+    {
+      "route": "/faq/",
+      "width": 320,
+      "fields": 108,
+      "groups": 8,
+      "overflow": false
+    },
+    {
+      "route": "/",
+      "width": 320,
+      "fields": 134,
+      "groups": 9,
+      "overflow": false
+    },
+    {
+      "route": "/montazh-po-proektu/",
+      "width": 320,
+      "fields": 51,
+      "groups": 5,
+      "overflow": false
+    },
+    {
+      "route": "/montazh-ventiliacii/",
+      "width": 320,
+      "fields": 68,
+      "groups": 5,
+      "overflow": false
+    },
+    {
+      "route": "/news/",
+      "width": 320,
+      "fields": 36,
+      "groups": 4,
+      "overflow": false
+    },
+    {
+      "route": "/news/istoriya-kompanii/",
+      "width": 320,
+      "fields": 42,
+      "groups": 3,
+      "overflow": false
+    },
+    {
+      "route": "/news/korporativnaya-zhizn/",
+      "width": 320,
+      "fields": 24,
+      "groups": 3,
+      "overflow": false
+    },
+    {
+      "route": "/news/znachimye-sobytiya/",
+      "width": 320,
+      "fields": 36,
+      "groups": 3,
+      "overflow": false
+    },
+    {
+      "route": "/obekt-bez-gotovogo-proekta/",
+      "width": 320,
+      "fields": 46,
+      "groups": 4,
+      "overflow": false
+    },
+    {
+      "route": "/obekty/",
+      "width": 320,
+      "fields": 45,
+      "groups": 4,
+      "overflow": false
+    },
+    {
+      "route": "/obekty/kvartiry-i-doma/",
+      "width": 320,
+      "fields": 58,
+      "groups": 6,
+      "overflow": false
+    },
+    {
+      "route": "/obekty/magaziny-i-sklady/",
+      "width": 320,
+      "fields": 59,
+      "groups": 6,
+      "overflow": false
+    },
+    {
+      "route": "/obekty/novostroyki/",
+      "width": 320,
+      "fields": 60,
+      "groups": 5,
+      "overflow": false
+    },
+    {
+      "route": "/obekty/ofisy-i-kommercheskie-pomeshcheniya/",
+      "width": 320,
+      "fields": 27,
+      "groups": 3,
+      "overflow": false
+    },
+    {
+      "route": "/obekty/ofisy-i-kommerciya/",
+      "width": 320,
+      "fields": 62,
+      "groups": 6,
+      "overflow": false
+    },
+    {
+      "route": "/obekty/proizvodstvo/",
+      "width": 320,
+      "fields": 60,
+      "groups": 5,
+      "overflow": false
+    },
+    {
+      "route": "/obekty/restorany-i-kafe/",
+      "width": 320,
+      "fields": 66,
+      "groups": 5,
+      "overflow": false
+    },
+    {
+      "route": "/obekty/sklady/",
+      "width": 320,
+      "fields": 53,
+      "groups": 6,
+      "overflow": false
+    },
+    {
+      "route": "/portfolio/",
+      "width": 320,
+      "fields": 98,
+      "groups": 5,
+      "overflow": false
+    },
+    {
+      "route": "/portfolio/obekt/akvilon-yanino/",
+      "width": 320,
+      "fields": 18,
+      "groups": 4,
+      "overflow": false
+    },
+    {
+      "route": "/portfolio/obekt/apart-hotel/",
+      "width": 320,
+      "fields": 17,
+      "groups": 4,
+      "overflow": false
+    },
+    {
+      "route": "/portfolio/obekt/college-obvodny/",
+      "width": 320,
+      "fields": 18,
+      "groups": 4,
+      "overflow": false
+    },
+    {
+      "route": "/portfolio/obekt/eurospar-sestroretsk/",
+      "width": 320,
+      "fields": 19,
+      "groups": 4,
+      "overflow": false
+    },
+    {
+      "route": "/portfolio/obekt/eurospar-vo/",
+      "width": 320,
+      "fields": 19,
+      "groups": 4,
+      "overflow": false
+    },
+    {
+      "route": "/portfolio/obekt/himprom/",
+      "width": 320,
+      "fields": 17,
+      "groups": 4,
+      "overflow": false
+    },
+    {
+      "route": "/portfolio/obekt/na-izluchine-nevy/",
+      "width": 320,
+      "fields": 17,
+      "groups": 4,
+      "overflow": false
+    },
+    {
+      "route": "/portfolio/obekt/novatech/",
+      "width": 320,
+      "fields": 17,
+      "groups": 4,
+      "overflow": false
+    },
+    {
+      "route": "/privacy/",
+      "width": 320,
+      "fields": 13,
+      "groups": 1,
+      "overflow": false
+    },
+    {
+      "route": "/services/",
+      "width": 320,
+      "fields": 81,
+      "groups": 5,
+      "overflow": false
+    },
+    {
+      "route": "/vakansii/",
+      "width": 320,
+      "fields": 19,
+      "groups": 4,
+      "overflow": false
+    }
+  ],
+  "checks": [
+    "pending_content_survives_tabs",
+    "conflict_keeps_pending_input",
+    "one_transaction_request_and_fixture_readback",
+    "all_98_files_searchable"
+  ],
+  "errors": []
+}

@@ -1,0 +1,82 @@
+{
+  "format": "AEROVENTA_BUILD4_CMS_ROUTE_SCOPE_EXCEPTION_V1",
+  "status": "AWAITING_OWNER_EXPLICIT_EXCEPTION_NO_GATEWAY_CHANGE_PERFORMED",
+  "confirmed": {
+    "failed_run": 52535805486,
+    "diagnostic_run": 52735155739,
+    "api_failure": {
+      "method": "POST",
+      "path": "/policies",
+      "status": 404,
+      "origin_error_code": null
+    },
+    "private_receipt": {
+      "state": "FAILED_ROLLED_BACK",
+      "created_ids": [],
+      "permission_ids": []
+    },
+    "database_readback_run": 52736390491,
+    "exact_reader_ids": {
+      "users": 0,
+      "roles": 0,
+      "policies": 0,
+      "permissions": 0
+    },
+    "directus_image": "directus/directus:12.1.1",
+    "canonical_gateway": "wo-traefik-int",
+    "gateway_inspection_run": 52737227996,
+    "gateway_inspection_exit": 77,
+    "source": "f322a0839bd47b7214f972e4edad242d993f00a2"
+  },
+  "reason_for_exception": "Owner originally prohibited changes to Traefik. Native reader setup cannot reach the required system endpoints. No bypass of this prohibition or runner allowlist is authorized.",
+  "proposed_scope": {
+    "existing_config_filename": "wo-cms-edge.yml",
+    "absolute_path": "MUST_BE_READ_FROM_EXISTING_NATIVE_GATEWAY_CONFIGURATION_NOT_GUESSED",
+    "existing_native_generator": "Read the actual existing CMS-edge generator and update ONLY its identical CMS path list so renewal retains the correction",
+    "host": "cms.aeroventa.ru",
+    "keep_existing_source_ip_guard": "185.225.33.176/32 (canonical accepted Beget PHP outbound IP; preserve actual verified guard, do not widen)",
+    "add_authenticated_system_api_paths": [
+      "/policies",
+      "/roles",
+      "/permissions",
+      "/users"
+    ],
+    "method_limits": "Only methods required by the already approved exact Reader create/readback/rollback operation; preserve native Directus administrator authentication and authorization for every request",
+    "identity_limits": {
+      "user": "d2d63b18-4032-4ca9-aab5-581fdd1e7601",
+      "role": "d2d63b18-4032-4ca9-aab5-581fdd1e7602",
+      "policy": "d2d63b18-4032-4ca9-aab5-581fdd1e7603",
+      "permission_rows": 9
+    },
+    "access_route": "Existing owner-authorized native provider/maintenance path only; no general sudo, new SSH key, new runner or arbitrary root execution from mutable GitHub source"
+  },
+  "must_preserve": [
+    "Closed /admin Studio",
+    "DNS, TLS certificates, renewal timer schedule",
+    "All other hostnames, routers and services",
+    "Existing Directus database content,98 originals and links",
+    "Existing Actions DIRECTUS_STATIC_TOKEN value",
+    "Authenticated restricted reader scope; no anonymous draft/media access",
+    "Independent public48/privacy indexing policy"
+  ],
+  "before_apply": [
+    "Read ONLY existing CMS edge rule and its generator through an explicitly approved scoped path",
+    "Produce exact diff and preserve both previous files with SHA256/ownership/mode",
+    "Refuse any unexpected host,guard,service or non-CMS change",
+    "Use existing native configuration validation and automatic reload path; no neighboring service restart"
+  ],
+  "verification_after": [
+    "Same Beget source can reach required system endpoints under existing Owner administrator authentication",
+    "Anonymous and other-source administrative requests remain denied; Studio stays closed",
+    "Exact Reader creation/readback:9 READ scopes,content/media accessible,write/users/roles/requests/jobs denied",
+    "No new key, import, batch approval or public release",
+    "Keep build reads inside accepted source-IP boundary via existing PHP editor interface; do not open data API to arbitrary GitHub IPs"
+  ],
+  "rollback": "Restore exact previous CMS-edge rule AND identical generator from SHA-verified copies through the same native path; verify closed routes. Reader identity rollback only for objects proved created by this approved operation.",
+  "still_open": [
+    "Actual reader restoration",
+    "Private exact responsive Astro preview",
+    "One separately Owner-approved useful public change",
+    "Immutable artifact release, independent readback and rollback of artifact plus CMS graph/photos/order"
+  ]
+}
