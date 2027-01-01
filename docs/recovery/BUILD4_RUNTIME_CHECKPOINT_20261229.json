@@ -66,7 +66,7 @@
     "tested_css_sha256": "8b80f197152f0e620e963647291b73abca833e6cd565e289892e7ce14c98c5e7"
   },
   "acceptance": "OPEN",
-  "next_action": "CMS editor backend route restored. One Owner session can now reach Directus; then one native nine-READ recovery, rights, live-site/SEO sync without mutation, real edit/preview; publication only after separate approval",
+  "next_action": "Owner branded login succeeded at 2027-01-01T10:04:56Z. This Work browser still has no Owner session. Native nine-READ recovery, rights, live-site/SEO sync, real edit/preview remain OPEN; publication only after separate approval",
   "last_updated_msk_date": "2027-01-01",
   "latest_source_before_this_checkpoint": "3ec7157921a0000428656850f571a3c7834de14c",
   "installed_patches": [

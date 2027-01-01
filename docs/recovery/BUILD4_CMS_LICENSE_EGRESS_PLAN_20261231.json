@@ -1,6 +1,6 @@
 {
   "format": "AEROVENTA_BUILD4_CMS_LICENSE_EGRESS_PLAN_V6",
-  "status": "OIG_ACTIVATED_OWNER_EDITOR_SESSION_PENDING",
+  "status": "OWNER_BRANDED_LOGIN_SUCCEEDED_WORK_BROWSER_SESSION_PENDING",
   "owner_scope": "Permanent egress only for existing wo-cms to mandatory Directus12.1.1 licensing/telemetry; correct PUBLIC_URL; no key in command; preserve other services and fail-closed isolation",
   "verified_inputs": [
     {
@@ -114,7 +114,7 @@
     "rollback": "python3 -I -B /srv/recovery/evidence/av-cms-license-v6-20261231T202257Z-6g94265m/maintenance.py rollback"
   },
   "still_open": [
-    "Owner private OIG activation after correct PUBLIC_URL",
+    "authenticated Owner session in this Work browser at https://admin.aeroventa.ru/",
     "single existing9 READ recovery and negative scope/media checks",
     "exact private Astro responsive preview and ordinary editor workflow",
     "separately approved one-URL release/readback and artifact+CMS/photo/order rollback"
