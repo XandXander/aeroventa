@@ -108,7 +108,7 @@ function reviewedPreview(string $action,string $method): never {
         $route=ltrim($item['path'],'/');$name=$route.'index.html';
         if($action==='reviewed_media'){
             $name=(string)($_GET['file']??'');
-            if(!preg_match('~^cms-media/[a-f0-9]{64}\\.(?:png|jpe?g|webp|avif)$~D',$name))
+            if(!preg_match('~^(?:cms-media/[a-f0-9]{64}\\.(?:png|jpe?g|webp|avif)|media/responsive/[a-f0-9]{16}-[0-9]{3,4}\\.webp)$~D',$name))
                 respond(400,['error'=>'Неверное изображение']);
             $media=null;foreach(($manifest['media']??[]) as $m)if(($m['path']??'')===$name){$media=$m;break;}
             if(!is_array($media))respond(404,['error'=>'Фотография не принадлежит пакету']);
@@ -129,7 +129,7 @@ function reviewedPreview(string $action,string $method): never {
             respond(502,['error'=>'Контрольная сумма Astro-страницы не совпадает']);
         $rewrite=static function(array $m)use($runId,$id):string {
             $attribute=$m[1];$quote=$m[2];$path=$m[3];
-            if(str_starts_with($path,'cms-media/')){
+            if(str_starts_with($path,'cms-media/')||str_starts_with($path,'media/responsive/')){
                 $link='/index.php?action=reviewed_media&amp;run_id='.$runId.'&amp;id='.rawurlencode($id).
                     '&amp;file='.rawurlencode($path);
             }else{$link='https://aeroventa.ru/'.$path;}
@@ -151,7 +151,7 @@ function reviewedPreview(string $action,string $method): never {
                     if(!preg_match('~^/(?!/)([a-zA-Z0-9/_?.=&%-]+)(?:\s+([1-9][0-9]{0,4}(?:w|x)))?$~D',$part,$match))
                         return $m[0]; // fail unchanged on unknown syntax
                     $asset=$match[1];
-                    if(str_starts_with($asset,'cms-media/')) {
+                    if(str_starts_with($asset,'cms-media/')||str_starts_with($asset,'media/responsive/')) {
                         $url='/index.php?action=reviewed_media&amp;run_id='.$runId.
                             '&amp;id='.rawurlencode($id).'&amp;file='.rawurlencode($asset);
                     } else {

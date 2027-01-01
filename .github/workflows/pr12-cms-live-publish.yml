@@ -177,7 +177,7 @@ jobs:
           assert len(manifest.get('media',[]))<=100
           for asset in manifest.get('media',[]):
             payload=(root/asset['path']).read_bytes()
-            assert asset['path'].startswith('cms-media/') and '..' not in asset['path']
+            assert '..' not in asset['path'] and (asset['path'].startswith('cms-media/') or asset['path'].startswith('media/responsive/'))
             assert hashlib.sha256(payload).hexdigest()==asset['sha256_after']
             assert len(payload)==asset['bytes_after']
           for row in manifest['files']:
@@ -277,7 +277,7 @@ jobs:
           assert len(manifest.get('media',[]))<=100
           for asset in manifest.get('media',[]):
             payload=(root/asset['path']).read_bytes()
-            assert asset['path'].startswith('cms-media/') and '..' not in asset['path']
+            assert '..' not in asset['path'] and (asset['path'].startswith('cms-media/') or asset['path'].startswith('media/responsive/'))
             assert hashlib.sha256(payload).hexdigest()==asset['sha256_after']
             assert len(payload)==asset['bytes_after']
           assert len({r['path'] for r in manifest['files']})==len(manifest['files'])
