@@ -36,6 +36,15 @@ on:
         description: 'Manual restore only: explicit owner confirmation phrase'
         required: false
         type: string
+      preview_nonce:
+        description: 'Owner-started closed build-read operation; never a publish approval'
+        required: false
+        type: string
+      draft_candidate:
+        description: 'True only for an unapproved draft preview; publication stays separate'
+        required: false
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -79,17 +88,22 @@ jobs:
         run: node scripts/pr12-reader-recovery-callback.mjs
 
   preview-build:
-    if: ${{ !inputs.go_live && inputs.repair_nonce == '' }}
+    if: ${{ !inputs.go_live && inputs.repair_nonce == '' && inputs.preview_nonce != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    permissions:
+      contents: read
+      id-token: write
     steps:
       - name: Refuse unreviewed source or branch
         shell: bash
         env:
           CONFIRMED: ${{ inputs.confirm_source_sha }}
+          PREVIEW_NONCE: ${{ inputs.preview_nonce }}
         run: |
           test "$GITHUB_REF_NAME" = 'aeroventa/hiend-seo-owner-recovery-2026-10-13'
           test "$CONFIRMED" = "$GITHUB_SHA"
+          [[ "$PREVIEW_NONCE" =~ ^[a-f0-9]{32}$ ]]
       - uses: actions/checkout@v5
         with:
           persist-credentials: false
@@ -104,26 +118,40 @@ jobs:
           node scripts/pr12-cms-stage-directus-media.mjs --self-test
           node scripts/pr12-cms-astro-release-package.mjs --self-test
           node scripts/pr12-cms-ftps-transactional-deploy.mjs --self-test
+          node scripts/pr12-cms-build-read-check.mjs --self-test
           npm run check:web
+      - name: Prove closed Beget reads of the nine collections and allowed images
+        env:
+          AEROVENTA_BUILD_READ_NONCE: ${{ inputs.preview_nonce }}
+          DIRECTUS_STATIC_TOKEN: ${{ secrets.DIRECTUS_STATIC_TOKEN }}
+        run: node scripts/pr12-cms-build-read-check.mjs
       - name: Stage SHA-addressed images from existing Directus media library
         env:
           AEROVENTA_INCREMENTAL_PATHS: ${{ inputs.approved_paths }}
+          AEROVENTA_BUILD_READ_NONCE: ${{ inputs.preview_nonce }}
+          AEROVENTA_PRIVATE_DRAFT_CANDIDATE: ${{ inputs.draft_candidate && '1' || '' }}
           DIRECTUS_STATIC_TOKEN: ${{ secrets.DIRECTUS_STATIC_TOKEN }}
         run: node scripts/pr12-cms-stage-directus-media.mjs capture
       - name: Lock approved existing Astro editorial fields before build
         env:
           AEROVENTA_INCREMENTAL_PATHS: ${{ inputs.approved_paths }}
+          AEROVENTA_BUILD_READ_NONCE: ${{ inputs.preview_nonce }}
+          AEROVENTA_PRIVATE_DRAFT_CANDIDATE: ${{ inputs.draft_candidate && '1' || '' }}
           DIRECTUS_STATIC_TOKEN: ${{ secrets.DIRECTUS_STATIC_TOKEN }}
         run: node scripts/pr12-cms-dom-lock.mjs
       - name: Lock exact Directus revision BEFORE static build
         env:
           AEROVENTA_INCREMENTAL_PATHS: ${{ inputs.approved_paths }}
+          AEROVENTA_BUILD_READ_NONCE: ${{ inputs.preview_nonce }}
+          AEROVENTA_PRIVATE_DRAFT_CANDIDATE: ${{ inputs.draft_candidate && '1' || '' }}
           DIRECTUS_STATIC_TOKEN: ${{ secrets.DIRECTUS_STATIC_TOKEN }}
         run: node scripts/pr12-cms-approved-snapshot.mjs capture
       - name: Build existing Astro using only selected approved records
         env:
           AEROVENTA_RELEASE_MODE: incremental
           AEROVENTA_INCREMENTAL_PATHS: ${{ inputs.approved_paths }}
+          AEROVENTA_BUILD_READ_NONCE: ${{ inputs.preview_nonce }}
+          AEROVENTA_PRIVATE_DRAFT_CANDIDATE: ${{ inputs.draft_candidate && '1' || '' }}
           DIRECTUS_URL: https://cms.aeroventa.ru
           DIRECTUS_STATIC_TOKEN: ${{ secrets.DIRECTUS_STATIC_TOKEN }}
           PUBLIC_SITE_ORIGIN: https://aeroventa.ru
@@ -134,6 +162,8 @@ jobs:
           node scripts/pr12-cms-astro-release-package.mjs
           node scripts/pr12-cms-approved-snapshot.mjs verify
       - name: Hash, inspect, package EXACT immutable candidate plus rollback
+        env:
+          AEROVENTA_PRIVATE_DRAFT_CANDIDATE: ${{ inputs.draft_candidate && '1' || '' }}
         run: |
           python3 - <<'PY'
           from pathlib import Path
@@ -155,7 +185,8 @@ jobs:
             after=(root/row['path']).read_bytes()
             assert hashlib.sha256(before).hexdigest()==row['sha256_before']
             assert hashlib.sha256(after).hexdigest()==row['sha256_after']
-            assert before!=after
+            if __import__('os').environ.get('AEROVENTA_PRIVATE_DRAFT_CANDIDATE')!='1':
+              assert before!=after
           name='AEROVENTA_REVIEWED_CANDIDATE_AND_ROLLBACK.zip'
           with zipfile.ZipFile(name,'w',compression=zipfile.ZIP_DEFLATED) as z:
             for p in sorted(root.rglob('*')):
@@ -171,9 +202,13 @@ jobs:
           retention-days: 30
 
   publish-to-beget:
-    if: ${{ inputs.go_live && inputs.repair_nonce == '' && inputs.rollback_deploy_run_id == '' }}
+    if: ${{ inputs.go_live && inputs.repair_nonce == '' && inputs.rollback_deploy_run_id == '' && inputs.preview_nonce != '' }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
     environment:
       name: aeroventa-production
       url: https://aeroventa.ru
@@ -183,12 +218,14 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
           PREVIEW_RUN: ${{ inputs.preview_run_id }}
+          PREVIEW_NONCE: ${{ inputs.preview_nonce }}
           SOURCE_SHA: ${{ inputs.confirm_source_sha }}
         run: |
           set -euo pipefail
           test "$GITHUB_REF_NAME" = 'aeroventa/hiend-seo-owner-recovery-2026-10-13'
           test "$SOURCE_SHA" = "$GITHUB_SHA"
           [[ "$PREVIEW_RUN" =~ ^[1-9][0-9]{5,14}$ ]]
+          [[ "$PREVIEW_NONCE" =~ ^[a-f0-9]{32}$ ]]
           curl -fsS --retry 2 -H "Authorization: Bearer $GH_TOKEN" -H 'Accept: application/vnd.github+json' \
             "$GITHUB_API_URL/repos/$GITHUB_REPOSITORY/actions/runs/$PREVIEW_RUN" > /tmp/aeroventa-preview-run.json
           jq -e --arg source "$SOURCE_SHA" --arg branch "$GITHUB_REF_NAME" '
@@ -251,14 +288,21 @@ jobs:
             assert hashlib.sha256(after).hexdigest()==row['sha256_after']
           print('IMMUTABLE_APPROVED_PREVIEW_ARTIFACT_VERIFIED sha256='+hashlib.sha256(src.read_bytes()).hexdigest())
           PY
+      - name: Prove closed Beget reads before release
+        env:
+          AEROVENTA_BUILD_READ_NONCE: ${{ inputs.preview_nonce }}
+          DIRECTUS_STATIC_TOKEN: ${{ secrets.DIRECTUS_STATIC_TOKEN }}
+        run: node scripts/pr12-cms-build-read-check.mjs
       - name: Verify original Directus media bytes unchanged
         env:
           AEROVENTA_INCREMENTAL_PATHS: ${{ inputs.approved_paths }}
+          AEROVENTA_BUILD_READ_NONCE: ${{ inputs.preview_nonce }}
           DIRECTUS_STATIC_TOKEN: ${{ secrets.DIRECTUS_STATIC_TOKEN }}
         run: node scripts/pr12-cms-stage-directus-media.mjs verify
       - name: Verify CMS approval and content unchanged since the exact preview
         env:
           AEROVENTA_INCREMENTAL_PATHS: ${{ inputs.approved_paths }}
+          AEROVENTA_BUILD_READ_NONCE: ${{ inputs.preview_nonce }}
           DIRECTUS_STATIC_TOKEN: ${{ secrets.DIRECTUS_STATIC_TOKEN }}
         run: node scripts/pr12-cms-approved-snapshot.mjs verify
       - name: Install bounded FTPS client and run isolated test

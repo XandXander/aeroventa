@@ -142,8 +142,8 @@ function releaseBridge(string $action, string $method): never {
         if($update['status']!==200)errorResponse($update['status']);
         respond(200,['approved'=>true,'live'=>false,'message'=>'Материал утверждён в Directus. На рабочем сайте ничего не изменилось. Далее подготовьте проверочную сборку.']);
     }
-    $item = approvedItem($id);
     $goLive = $action === 'publish_release';
+    $item = $goLive ? approvedItem($id) : previewItem($id);
     if ($goLive && ($payload['owner_confirmation']??'')!=='ПРОВЕРИЛ ПРЕДПРОСМОТР И ПОДТВЕРЖДАЮ') {
         respond(400,['error'=>'Сначала проверьте предварительный выпуск и подтвердите его']);
     }
@@ -184,12 +184,15 @@ function releaseBridge(string $action, string $method): never {
         }
         if (!$hasPreview) respond(409,['error'=>'Не подтверждена успешная отдельная проверочная сборка']);
     }
+    $buildJob=avStartBuildReadJob($config,$item['path'],!$goLive && !empty($item['draft_candidate']));
     $dispatch = githubCall('POST', '/repos/XandXander/aeroventa/actions/workflows/pr12-cms-live-publish.yml/dispatches', [
         'ref'=>'aeroventa/hiend-seo-owner-recovery-2026-10-13', 'return_run_details'=>true, 'inputs'=>[
             'approved_paths'=>$item['path'],
             'go_live'=>$goLive?'true':'false',
             'confirm_source_sha'=>$sha,
-            'preview_run_id'=>$goLive ? (string)$previewRun : ''
+            'preview_run_id'=>$goLive ? (string)$previewRun : '',
+            'preview_nonce'=>$buildJob['nonce'],
+            'draft_candidate'=>(!$goLive && !empty($item['draft_candidate']))?'true':'false'
         ]
     ], $config);
     if (!in_array($dispatch['status'],[200,204],true)) {
@@ -197,6 +200,7 @@ function releaseBridge(string $action, string $method): never {
         respond(502,['error'=>'GitHub не принял запуск выпуска. Сайт не изменён.']);
     }
     $runId=(int)($dispatch['data']['workflow_run_id']??0);
+    if($runId>0){$buildJob['run_id']=$runId;avWritePrivateJson(avJobPath($buildJob['nonce']),$buildJob);}
     if (!$goLive) {
         $_SESSION['aeroventa_preview_item']=$id;
         $_SESSION['aeroventa_preview_path']=$item['path'];

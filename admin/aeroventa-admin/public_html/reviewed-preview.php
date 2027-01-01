@@ -77,7 +77,7 @@ function reviewedPreview(string $action,string $method): never {
     if($runId<100000||$runId>999999999999999)respond(400,['error'=>'Неверный ID сборки']);
     $id=safeId((string)($_GET['id']??''));
     $config=releaseConfig();if(!$config)respond(503,['error'=>'GitHub не подключён']);
-    $item=approvedItem($id);
+    $item=previewItem($id);
     $sha=ownerSourceSha($config);
     $run=githubCall('GET','/repos/XandXander/aeroventa/actions/runs/'.$runId,null,$config);
     $info=$run['data']??[];
@@ -104,7 +104,7 @@ function reviewedPreview(string $action,string $method): never {
         $lock=is_string($lockRaw)?json_decode($lockRaw,true):null;
         if(!is_array($manifest)||!is_array($lock)||($manifest['source_sha']??null)!==$sha||
             ($lock['source_sha']??null)!==$sha||!in_array($item['path'],$manifest['approved_paths']??[],true))
-            respond(409,['error'=>'Артефакт не соответствует этой утверждённой странице']);
+            respond(409,['error'=>'Артефакт не соответствует этой странице']);
         $route=ltrim($item['path'],'/');$name=$route.'index.html';
         if($action==='reviewed_media'){
             $name=(string)($_GET['file']??'');

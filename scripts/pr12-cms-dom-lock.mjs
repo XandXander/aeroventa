@@ -3,6 +3,7 @@
 import fs from 'node:fs/promises';
 import path from 'node:path';
 import { readAcceptedBlueprint } from './pr12-cms-blueprint-decode.mjs';
+import { cmsBuildJson } from './lib/pr12-cms-build-read.mjs';
 const selected=(process.env.AEROVENTA_INCREMENTAL_PATHS||'').split(',').map(x=>x.trim()).filter(Boolean);
 const base=path.resolve('release_out/approved-astro');
 const approved=(process.argv.includes('--review')||process.env.AEROVENTA_PRIVATE_DRAFT_CANDIDATE==='1')?false:true;
@@ -25,9 +26,7 @@ async function run(){
   u.searchParams.set('filter[path][_eq]',address);
   u.searchParams.set('fields','path,status,owner_approved_at,body_blocks.sort,body_blocks.block_id.id,body_blocks.block_id.block_type,body_blocks.block_id.data,body_blocks.block_id.fact_checked');
   u.searchParams.set('limit','2');
-  const res=await fetch(u,{redirect:'error',signal:AbortSignal.timeout(25000),headers:{Authorization:'Bearer '+token,Accept:'application/json'}});
-  if(!res.ok)throw Error('CMS block lookup failed HTTP '+res.status+' '+address);
-  const items=(await res.json()).data;
+  const items=(process.env.AEROVENTA_BUILD_READ_NONCE?await cmsBuildJson(u):await (async()=>{if(process.env.GITHUB_ACTIONS==='true')throw Error('Closed build read is required');const res=await fetch(u,{redirect:'error',signal:AbortSignal.timeout(25000),headers:{Authorization:'Bearer '+token,Accept:'application/json'}});if(!res.ok)throw Error('CMS block lookup failed HTTP '+res.status+' '+address);return res.json();})()).data;
   if(!Array.isArray(items)||items.length!==1)throw Error('Ambiguous CMS route '+address);
   const item=items[0];
   if(approved && (item.status!=='published'||!item.owner_approved_at))throw Error('Unapproved CMS route '+address);

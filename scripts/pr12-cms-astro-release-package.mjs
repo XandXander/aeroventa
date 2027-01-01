@@ -6,6 +6,7 @@
  * unrelated live pages. This is NOT a deployment routine.
  */
 import {effectivePublicPolicy} from './lib/pr12-public-policy.mjs';
+import {cmsBuildJson} from './lib/pr12-cms-build-read.mjs';
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile, stat } from 'node:fs/promises';
 import path from 'node:path';
@@ -30,7 +31,7 @@ async function cmsItem(p) {
  url.searchParams.set('fields','id,path,title,h1,content_type,status,owner_approved_at,robots_index,robots_follow,sitemap_include,knowledge_allowed,excerpt,body_html,body_html_safety_status,seo_title,seo_description,hero_file,body_blocks.block_id.id,body_blocks.block_id.block_type,body_blocks.block_id.fact_checked');
  url.searchParams.set('filter[path][_eq]',p);
  url.searchParams.set('limit','2');
- const data=(await (await get(url,{headers})).json()).data;
+ const data=(process.env.AEROVENTA_BUILD_READ_NONCE?await cmsBuildJson(url):await (async()=>{if(process.env.GITHUB_ACTIONS==='true')throw Error('Closed build read is required');return (await get(url,{headers})).json();})()).data;
  if(!Array.isArray(data)||data.length!==1)throw Error('CMS route missing or ambiguous: '+p);
  const item=effectivePublicPolicy(data[0]);
  if(process.env.AEROVENTA_PRIVATE_DRAFT_CANDIDATE==='1'){if(item.status!=='draft'||item.owner_approved_at!==null)throw Error('Private candidate requires an unapproved draft: '+p);}else if(item.status!=='published'||!item.owner_approved_at)throw Error('Route not eligible for public release: '+p);
@@ -120,7 +121,7 @@ async function generate() {
      if (!managed && resources(original.toString('utf8')) !== resources(html))
        throw Error('Resource drift outside managed CMS blocks: '+p);
    }
-   if(original?.equals(proposed))throw Error('No difference from currently accepted public page: '+p);
+   if(original?.equals(proposed)&&process.env.AEROVENTA_PRIVATE_DRAFT_CANDIDATE!=='1')throw Error('No difference from currently accepted public page: '+p);
    // A new article cannot be silently orphaned. The same approved change
    // batch must include /blog/ with a visible HTML link to the new URL.
    if(!existed && !requiredPaths.includes('/blog/'))

@@ -177,6 +177,30 @@ function hydrateReleaseMedia(item: ContentRecord): ContentRecord {
   return value(item) as ContentRecord;
 }
 
+async function fetchDirectusBuild(url: URL, headers: Record<string, string>): Promise<Response> {
+  const nonce = process.env.AEROVENTA_BUILD_READ_NONCE;
+  if (!nonce) {
+    if (process.env.GITHUB_ACTIONS === 'true') throw new Error('Closed build read is required');
+    return fetch(url, { headers });
+  }
+  if (!/^[a-f0-9]{32}$/.test(nonce) || url.origin !== 'https://cms.aeroventa.ru') throw new Error('Closed build read is not authorized');
+  const request = process.env.ACTIONS_ID_TOKEN_REQUEST_URL;
+  const bearer = process.env.ACTIONS_ID_TOKEN_REQUEST_TOKEN;
+  const token = import.meta.env.DIRECTUS_STATIC_TOKEN;
+  if (!request || !bearer || !token) throw new Error('Closed build read identity unavailable');
+  const oidc = new URL(request);
+  oidc.searchParams.set('audience', 'https://admin.aeroventa.ru/build-cms-read');
+  const identity = await fetch(oidc, { redirect: 'error', headers: { Authorization: `Bearer ${bearer}` } });
+  if (!identity.ok) throw new Error('GitHub operation identity unavailable');
+  const payload = await identity.json() as { value?: string };
+  if (typeof payload.value !== 'string') throw new Error('GitHub operation identity absent');
+  return fetch('https://admin.aeroventa.ru/index.php?action=build_read_callback', {
+    method: 'POST', redirect: 'error',
+    headers: { Authorization: `Bearer ${payload.value}`, 'X-Aeroventa-Workflow-Identity': `Bearer ${payload.value}`, 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ nonce, existing_reader_token: token, route: url.pathname + url.search }),
+  });
+}
+
 async function fetchDirectusPage(base: string, offset: number, mode: DirectusMode): Promise<ContentRecord[]> {
   const url = new URL('/items/content', base);
   if ((mode === 'production' || mode === 'incremental') && import.meta.env.AEROVENTA_PRIVATE_DRAFT_CANDIDATE !== '1') {
@@ -194,7 +218,7 @@ async function fetchDirectusPage(base: string, offset: number, mode: DirectusMod
   const token = import.meta.env.DIRECTUS_STATIC_TOKEN;
   if (token) headers.Authorization = `Bearer ${token}`;
 
-  const response = await fetch(url, { headers });
+  const response = await fetchDirectusBuild(url, headers);
   if (!response.ok) throw new Error(`Directus ${mode} build fetch failed: HTTP ${response.status}`);
 
   const payload = await response.json();
@@ -320,7 +344,7 @@ export async function getAllContent(): Promise<ContentRecord[]> {
     const approved = await fetchDirectusContent(directusUrl, 'incremental');
     const approvedByPath = new Map(approved.map((item) => [item.path, item]));
     if (selectedPaths.some((p) => !approvedByPath.has(p))) {
-      throw new Error('Selected path is not published + owner approved in Directus');
+      throw new Error(import.meta.env.AEROVENTA_PRIVATE_DRAFT_CANDIDATE === '1' ? 'Selected path is not an unapproved draft in Directus' : 'Selected path is not published + owner approved in Directus');
     }
     const base = getFixtureContent();
     const knownPaths = new Set(base.map((item) => normalizePath(item.path)));

@@ -10,6 +10,7 @@ import path from 'node:path';
 const root = path.resolve('release_out/approved-astro');
 const sha = data => createHash('sha256').update(data).digest('hex');
 import {fieldNames,canonical,contentRevision} from './lib/pr12-snapshot-contract.mjs';
+import {cmsBuildJson} from './lib/pr12-cms-build-read.mjs';
 const paths = (process.env.AEROVENTA_INCREMENTAL_PATHS||'').split(',').map(s=>s.trim()).filter(Boolean);
 const validPath = p => /^\/(?:[a-z0-9-]+\/)*$/.test(p) && p.length<=220;
 async function current(){
@@ -22,9 +23,7 @@ async function current(){
   u.searchParams.set('fields',fieldNames.join(','));
   u.searchParams.set('filter[path][_eq]',p);
   u.searchParams.set('limit','2');
-  const r=await fetch(u,{redirect:'error',signal:AbortSignal.timeout(25000),headers:{Accept:'application/json',Authorization:'Bearer '+token}});
-  if(!r.ok)throw Error('Approved record lookup HTTP '+r.status+' for '+p);
-  const items=(await r.json()).data;
+  const items=(process.env.AEROVENTA_BUILD_READ_NONCE?await cmsBuildJson(u):await (async()=>{if(process.env.GITHUB_ACTIONS==='true')throw Error('Closed build read is required');const r=await fetch(u,{redirect:'error',signal:AbortSignal.timeout(25000),headers:{Accept:'application/json',Authorization:'Bearer '+token}});if(!r.ok)throw Error('Approved record lookup HTTP '+r.status+' for '+p);return r.json();})()).data;
   if(!Array.isArray(items)||items.length!==1)throw Error('Missing or duplicate CMS record '+p);
   const item=items[0];
   if(process.env.AEROVENTA_PRIVATE_DRAFT_CANDIDATE==='1'){if(item.status!=='draft'||item.owner_approved_at!==null)throw Error('Private candidate requires an unapproved draft '+p);}else{if(item.status!=='published'||!item.owner_approved_at||(item.body_blocks||[]).some(m=>m.block_id?.fact_checked!==true))throw Error('Owner approval revoked '+p);}

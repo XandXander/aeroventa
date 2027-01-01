@@ -8,6 +8,7 @@
 import { createHash } from 'node:crypto';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import path from 'node:path';
+import { cmsBuildJson, cmsBuildBytes } from './lib/pr12-cms-build-read.mjs';
 
 const MAX_IMAGE=18*1024*1024;
 const output=path.resolve('release_out/approved-astro/media-registry.json');
@@ -43,6 +44,8 @@ function collect(node,set,key='',depth=0){
 }
 async function cms(endpoint,token,json=true){
  const u=new URL(endpoint,'https://cms.aeroventa.ru');
+ if(process.env.AEROVENTA_BUILD_READ_NONCE)return json?cmsBuildJson(u):cmsBuildBytes(u);
+ if(process.env.GITHUB_ACTIONS==='true')throw Error('Closed build read is required');
  const r=await fetch(u,{redirect:'error',signal:AbortSignal.timeout(30000),
     headers:{Accept:json?'application/json':'image/*',Authorization:'Bearer '+token}});
  if(!r.ok)throw Error('Directus media fetch '+r.status+' '+u.pathname);

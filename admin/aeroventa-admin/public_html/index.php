@@ -167,6 +167,7 @@ require_once __DIR__ . '/editor-state.php';
 require_once __DIR__ . '/github-job-auth.php';
 require_once __DIR__ . '/private-review.php';
 require_once __DIR__ . '/reader-repair.php';
+require_once __DIR__ . '/build-read.php';
 require_once __DIR__ . '/release-bridge.php';
 require_once __DIR__ . '/reviewed-preview.php';
 require_once __DIR__ . '/baseline-import.php';
@@ -217,6 +218,7 @@ try {
             respond(200,['authenticated'=>false,'csrf'=>$_SESSION['csrf']]);
         }
         if($action==='reader_repair_callback')avReaderRepairCallback($method);
+        if($action==='build_read_callback')avBuildReadCallback($method);
         if (!logged()) respond(401,['error'=>'Войдите для просмотра данных']);
         if($action==='reader_repair_start')avReaderRepairStart($method);
         if($action==='reader_repair_status'&&$method==='GET')avReaderRepairStatus();
